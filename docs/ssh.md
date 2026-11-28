@@ -2,7 +2,7 @@
 
 A persistent `ssh-agent` on macOS and SSH commit signing that also work inside the Claude Code sandbox, for an existing key such as `~/.ssh/id_ed25519`.
 
-A LaunchAgent starts `ssh-agent` at login on a fixed socket, `~/.local/run/ssh-agent.sock`, and loads the keys whose passphrases Keychain holds. Unlike the socket that launchd assigns by default, a fixed path can be allowed in the sandbox.
+A LaunchAgent starts `ssh-agent` at login on a fixed socket, `~/.local/run/ssh-agent.sock`, and loads the key, taking its passphrase from Keychain if it has one. Unlike the socket that launchd assigns by default, a fixed path can be allowed in the sandbox.
 
 > [!warning]
 > Every sandboxed command can use the keys in the agent through the allowed socket, not only to sign but also to log in over SSH. The closed network of the sandbox limits the latter, but the keys are no longer kept out of the sandbox.
@@ -14,7 +14,7 @@ mkdir -p ~/Library/LaunchAgents
 nano ~/Library/LaunchAgents/local.ssh-agent.plist
 ```
 
-`-D` keeps `ssh-agent` in the foreground so that launchd supervises it, `KeepAlive` starts it again when it stops, `sleep 1` gives the socket time to appear before `ssh-add` runs, and `&amp;` is the XML escape for `&`.
+`-D` keeps `ssh-agent` in the foreground so that launchd supervises it, `KeepAlive` starts it again when it stops, `sleep 1` gives the socket time to appear before `ssh-add` runs, and `&amp;` is the XML escape for `&`. `ssh-add` names the key by path because `--apple-load-keychain` loads only keys whose passphrases Keychain holds, so it skips a key without a passphrase. For another key, change this path as well.
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
@@ -27,7 +27,7 @@ nano ~/Library/LaunchAgents/local.ssh-agent.plist
   <array>
     <string>/bin/sh</string>
     <string>-c</string>
-    <string>mkdir -p "$HOME/.local/run"; rm -f "$HOME/.local/run/ssh-agent.sock"; /usr/bin/ssh-agent -D -a "$HOME/.local/run/ssh-agent.sock" &amp; sleep 1; SSH_AUTH_SOCK="$HOME/.local/run/ssh-agent.sock" /usr/bin/ssh-add --apple-load-keychain; wait</string>
+    <string>mkdir -p "$HOME/.local/run"; rm -f "$HOME/.local/run/ssh-agent.sock"; /usr/bin/ssh-agent -D -a "$HOME/.local/run/ssh-agent.sock" &amp; sleep 1; SSH_AUTH_SOCK="$HOME/.local/run/ssh-agent.sock" /usr/bin/ssh-add --apple-use-keychain "$HOME/.ssh/id_ed25519"; wait</string>
   </array>
   <key>RunAtLoad</key>
   <true/>
@@ -51,17 +51,23 @@ export SSH_AUTH_SOCK="$HOME/.local/run/ssh-agent.sock"
 
 ## Load the key
 
-Store the passphrase in Keychain once; the LaunchAgent then loads the key at every login. This also adds the key to the agent, so a separate `ssh-add` is not needed.
+The LaunchAgent loads the key at every login. A key without a passphrase needs nothing more. For a key with a passphrase, store the passphrase in Keychain once; this also adds the key to the running agent, so a separate `ssh-add` is not needed.
 
 ```bash
 SSH_AUTH_SOCK=~/.local/run/ssh-agent.sock ssh-add --apple-use-keychain ~/.ssh/id_ed25519
+```
+
+Check that the agent holds the key, also after a restart:
+
+```bash
+SSH_AUTH_SOCK=~/.local/run/ssh-agent.sock ssh-add -l
 ```
 
 Do not start another agent with `eval "$(ssh-agent -s)"`: it gets a random socket, and a key loaded into it is not available in the sandbox.
 
 ## GitHub
 
-Add `~/.ssh/id_ed25519.pub` in GitHub under Settings → SSH and GPG keys twice: as an authentication key, for `git push` and `ssh`, and as a signing key, so that signed commits show as verified. Then test the connection; in Claude Code, run it with `!`, because the sandbox has no network:
+Add `~/.ssh/id_ed25519.pub` in GitHub under Settings → SSH and GPG keys twice: as an authentication key, for `git push` and `ssh`, and as a signing key, so that signed commits show as verified. Then test the connection; in Claude Code, run it with `!`, because the sandbox does not allow SSH connections:
 
 ```bash
 ssh -T git@github.com
