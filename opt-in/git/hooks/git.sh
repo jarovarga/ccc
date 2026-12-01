@@ -21,7 +21,7 @@ set -o pipefail
 
 # Without the library the hook exits with 1, which blocks the call through
 # onFailure "block" in settings.json.
-# shellcheck source=lib/shell.sh
+# shellcheck source=../../../hooks/lib/shell.sh
 source "${BASH_SOURCE[0]%/*}/lib/shell.sh" || exit 1
 
 GIT_CONFIG_RE='^GIT_CONFIG_(COUNT|KEY_[0-9]+|VALUE_[0-9]+|PARAMETERS'

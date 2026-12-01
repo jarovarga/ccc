@@ -27,12 +27,6 @@
         "matcher": "Bash",
         "hooks": [
           {
-            "command": "~/.claude/hooks/git.sh",
-            "onFailure": "block",
-            "timeout": 10,
-            "type": "command"
-          },
-          {
             "command": "~/.claude/hooks/read.sh",
             "onFailure": "block",
             "timeout": 10,
@@ -42,7 +36,6 @@
       }
     ]
   },
-  "includeGitInstructions": false,
   "minimumVersion": "2.1.332",
   "permissions": {
     "additionalDirectories": ["~/.claude/rules/local"],
@@ -65,35 +58,6 @@
     ],
     "deny": [
       "Bash(env)",
-
-      "Bash(git -C * checkout *-- *)",
-      "Bash(git -C * clean*)",
-      "Bash(git -C * filter-repo*)",
-      "Bash(git -C * gc --prune*)",
-      "Bash(git -C * push*)",
-      "Bash(git -C * reflog expire*)",
-      "Bash(git -C * reset --hard*)",
-      "Bash(git -C * restore*)",
-      "Bash(git -C * stash clear*)",
-      "Bash(git -C * switch *--discard-changes*)",
-      "Bash(git -C * switch *--force*)",
-      "Bash(git -C * switch -f*)",
-      "Bash(git -C * worktree remove *--force*)",
-      "Bash(git -C * worktree remove -f*)",
-      "Bash(git checkout *-- *)",
-      "Bash(git clean*)",
-      "Bash(git filter-repo*)",
-      "Bash(git gc --prune*)",
-      "Bash(git push*)",
-      "Bash(git reflog expire*)",
-      "Bash(git reset --hard*)",
-      "Bash(git restore*)",
-      "Bash(git stash clear*)",
-      "Bash(git switch *--discard-changes*)",
-      "Bash(git switch *--force*)",
-      "Bash(git switch -f*)",
-      "Bash(git worktree remove *--force*)",
-      "Bash(git worktree remove -f*)",
 
       "Bash(printenv*)",
 
@@ -149,9 +113,6 @@
 
       "Edit(**/id_rsa*)",
       "Read(**/id_rsa*)",
-
-      "Edit(~/**/.git/config)",
-      "Edit(~/**/.git/hooks/**)",
 
       "Edit(~/.bash_history)",
       "Read(~/.bash_history)",
@@ -219,10 +180,6 @@
     "enabled": true,
     "excludedCommands": [],
     "failIfUnavailable": true,
-    "filesystem": {
-      "allowRead": ["~/.config/git/allowed_signers"],
-      "denyWrite": ["~/**/.git/config", "~/**/.git/hooks"]
-    },
     "network": {
       "allowedDomains": []
     }

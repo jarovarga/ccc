@@ -1,19 +1,58 @@
 #!/usr/bin/env bash
-# Checks which Bash calls the Git hook blocks.
+# Checks the settings of the opt-in git topic and which Bash calls its hook
+# blocks.
 set -o nounset
 set -o pipefail
 
-# shellcheck source=lib/check.sh
-source "$(dirname -- "${BASH_SOURCE[0]}")/lib/check.sh" || exit 1
+# shellcheck source=../lib/check.sh
+source "$(dirname -- "${BASH_SOURCE[0]}")/../lib/check.sh" || exit 1
 
+readonly SETTINGS="${CCC_ROOT}/opt-in/git/settings.json"
 readonly BLOCK=2 ALLOW=0
+
+begin 'only topic keys'
+assert_jq "${SETTINGS}" 'keys == ["hooks", "includeGitInstructions",
+  "permissions", "sandbox"]'
+assert_jq "${SETTINGS}" '.permissions | keys == ["deny"]'
+assert_jq "${SETTINGS}" '.sandbox | keys == ["filesystem"]'
+assert_jq "${SETTINGS}" \
+  '.sandbox.filesystem | keys == ["allowRead", "denyWrite"]'
+
+begin 'blocking hook'
+assert_jq "${SETTINGS}" '.hooks == {"PreToolUse": [{"matcher": "Bash",
+  "hooks": [{"command": "~/.claude/hooks/git.sh", "onFailure": "block",
+    "timeout": 10, "type": "command"}]}]}'
+
+begin 'built-in Git instructions off'
+assert_jq "${SETTINGS}" '.includeGitInstructions == false'
+
+begin 'git writes denied'
+assert_jq "${SETTINGS}" '.sandbox.filesystem.denyWrite | sort
+  == ["~/**/.git/config", "~/**/.git/hooks"]'
+assert_jq "${SETTINGS}" '[.permissions.deny[]
+  | select(startswith("Bash(") | not)] | sort
+  == ["Edit(~/**/.git/config)", "Edit(~/**/.git/hooks/**)"]'
+
+begin 'only git signers readable'
+assert_jq "${SETTINGS}" '.sandbox.filesystem.allowRead
+  == ["~/.config/git/allowed_signers"]'
+
+begin 'destructive git commands denied'
+assert_jq "${SETTINGS}" '[.permissions.deny[] | select(startswith("Bash("))]
+  | sort == ([
+  "checkout *-- *", "clean*", "filter-repo*", "gc --prune*", "push*",
+  "reflog expire*", "reset --hard*", "restore*", "stash clear*",
+  "switch *--discard-changes*", "switch *--force*", "switch -f*",
+  "worktree remove *--force*", "worktree remove -f*"
+] | map("Bash(git " + . + ")", "Bash(git -C * " + . + ")") | sort)'
 
 # macOS mktemp ignores TMPDIR without a template, and the sandbox allows
 # writes only there.
 WORK_DIR=$(mktemp -d "${TMPDIR:-/tmp}/git.test.XXXXXX") || exit 1
 readonly WORK_DIR
 trap 'rm -rf -- "${WORK_DIR}"' EXIT
-HOOK=$(install_hook "${CCC_ROOT}/hooks/git.sh" "${WORK_DIR}") || exit 1
+HOOK=$(install_hook "${CCC_ROOT}/opt-in/git/hooks/git.sh" \
+  "${WORK_DIR}") || exit 1
 readonly HOOK
 
 # Fails unless the hook exits with the expected code for the command.

@@ -19,15 +19,14 @@ A personal, user-level [Claude Code](https://code.claude.com) configuration.
 ## Features
 
 - A strict sandbox with a closed network and blocked credential files; it is the security boundary.
-- Permission rules that deny credential reads and operations that cannot be undone, and ask before deletions and before commands run through a shell wrapper.
-- Hooks that block Git commands which skip the Git hooks or set configuration for one command, and reading files through Bash, because only the Read tool loads path-scoped rules.
+- Permission rules that deny credential reads, and ask before deletions and before commands run through a shell wrapper.
+- A hook that blocks reading files through Bash, because only the Read tool loads path-scoped rules.
 - Lower limits for compaction, tool output, web searches and subagents, so that the context and the cost of a session stay bounded.
 - No features that act without a request, such as recaps, prompt suggestions, continuing after a usage limit, or Code Mode, whose scripts run outside the sandbox.
 - Nothing synced from or published to the claude.ai account, and no attribution in commits and pull requests.
 - Session transcripts kept for 14 days, as they can hold sensitive data.
-- The built-in Git instructions turned off, as they conflict with the Git rules.
 - Replies in the user's language; documentation, comments and commit messages in British English.
-- Rules for agent workflow, Git, security and writing instructions.
+- Rules for agent workflow, security and writing instructions.
 - A status line with the model, the effort, the context and rate limit usage, and the session cost.
 - A read-only `Explore` agent on Haiku that follows these rules.
 - A `/session` command that saves the state of the work and resumes it in a new session.
@@ -48,7 +47,7 @@ The [settings reference](https://code.claude.com/docs/en/settings-reference) des
 | `docs/` | Documentation of the configuration. |
 | `hooks/` | Scripts that Claude Code runs itself, outside the conversation, and in `hooks/lib/` the library that the Bash hooks share. |
 | `opt-in/` | Optional topics to add as needed, each with its own `README.md`. |
-| `rules/` | Rules that Claude follows in every project, such as for workflow, Git and security. |
+| `rules/` | Rules that Claude follows in every project, such as for workflow and security. |
 | `skills/` | Skills and slash commands that the user or Claude can start. |
 | `tests/` | A quality assurance script for a live session and automated tests for the configuration. |
 | `CLAUDE.md` | Instructions that Claude loads at the start of every session. |
