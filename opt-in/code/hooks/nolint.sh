@@ -78,7 +78,7 @@ old_count=$(count_suppressions "${old_text}") || exit 1
 
 if [[ "${new_count}" -gt "${old_count}" ]]; then
   found=$(grep -Eio -m 1 -- "${SUPPRESSION}" <<<"${new_text}")
-  printf 'code-suppressions: the change adds a suppression (%s). ' \
+  printf 'nolint: the change adds a suppression (%s). ' \
     "${found}" >&2
   printf 'Fix the underlying problem instead of silencing the check; ' >&2
   printf 'if it truly cannot be fixed, ask the user first.\n' >&2

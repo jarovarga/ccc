@@ -20,8 +20,8 @@ Rules and hooks for writing and changing code in any language.
 
 | Path | Purpose |
 | --- | --- |
-| `hooks/code-paths.sh` | Hook that blocks edits of lock files, dependency directories and `.git/`. |
-| `hooks/code-suppressions.sh` | Hook that blocks edits that add an inline suppression. |
+| `hooks/protected.sh` | Hook that blocks edits of lock files, dependency directories and `.git/`. |
+| `hooks/nolint.sh` | Hook that blocks edits that add an inline suppression. |
 | `rules/code.md` | Rules for writing and changing code. |
 | `settings.json` | Registration of both hooks for Edit, Write and NotebookEdit. |
 

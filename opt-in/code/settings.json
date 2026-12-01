@@ -5,12 +5,12 @@
         "matcher": "Edit|Write|NotebookEdit",
         "hooks": [
           {
-            "command": "~/.claude/hooks/code-paths.sh",
+            "command": "~/.claude/hooks/protected.sh",
             "timeout": 10,
             "type": "command"
           },
           {
-            "command": "~/.claude/hooks/code-suppressions.sh",
+            "command": "~/.claude/hooks/nolint.sh",
             "timeout": 10,
             "type": "command"
           }

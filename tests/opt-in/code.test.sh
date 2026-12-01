@@ -8,8 +8,8 @@ source "$(dirname -- "${BASH_SOURCE[0]}")/../lib/check.sh" || exit 1
 
 readonly TOPIC="${CCC_ROOT}/opt-in/code"
 readonly SETTINGS="${TOPIC}/settings.json"
-readonly PATHS_HOOK="${TOPIC}/hooks/code-paths.sh"
-readonly SUPPRESSIONS_HOOK="${TOPIC}/hooks/code-suppressions.sh"
+readonly PATHS_HOOK="${TOPIC}/hooks/protected.sh"
+readonly SUPPRESSIONS_HOOK="${TOPIC}/hooks/nolint.sh"
 readonly BLOCK=2 ALLOW=0
 readonly PROJECT=/project
 
@@ -63,9 +63,9 @@ assert_jq "${SETTINGS}" 'keys == ["hooks"]'
 begin 'non-blocking hooks on the file tools'
 assert_jq "${SETTINGS}" '.hooks == {"PreToolUse": [{
   "matcher": "Edit|Write|NotebookEdit", "hooks": [
-    {"command": "~/.claude/hooks/code-paths.sh", "timeout": 10,
+    {"command": "~/.claude/hooks/protected.sh", "timeout": 10,
       "type": "command"},
-    {"command": "~/.claude/hooks/code-suppressions.sh", "timeout": 10,
+    {"command": "~/.claude/hooks/nolint.sh", "timeout": 10,
       "type": "command"}]}]}'
 
 begin 'own code passes'

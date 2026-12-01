@@ -32,7 +32,7 @@ readonly MAX_LINK_DEPTH=10
 
 # Blocks the edit with the reason. Arguments: the reason.
 deny() {
-  printf 'code-paths: %s\n' "$*" >&2
+  printf 'protected: %s\n' "$*" >&2
   exit 2
 }
 
