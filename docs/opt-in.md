@@ -1,6 +1,6 @@
 # Opt-in
 
-`opt-in/` holds optional topics to add as needed, each as a whole; there is no installer.
+`opt-in/` holds optional topics to add as needed, each as a whole, by naming them to `install.sh` (see the [README](../README.md#installation)).
 
 ## Layout
 
@@ -16,4 +16,4 @@ A topic mirrors the layout of `~/.claude`:
 | `opt-in/<topic>/settings.json` | Only the keys of the topic, merged into `~/.claude/settings.json`; arrays, such as permission rules, `sandbox.filesystem.allowRead` or the hooks under the `Bash` matcher, are combined with the existing entries, not replaced. |
 | `tests/opt-in/<topic>.test.sh` | Tests of the topic, run by `tests/run.sh`. |
 
-A topic has only the directories it needs. Copy hook scripts with `cp -p`, so that they stay executable; a Bash hook of a topic also needs the core `hooks/lib/` in `~/.claude/hooks/lib/`. A topic is active only while its files are in `~/.claude`; to turn it off, remove them and its keys from `~/.claude/settings.json`.
+A topic has only the directories it needs. A Bash hook of a topic also needs the core `hooks/lib/` in `~/.claude/hooks/lib/`, which `install.sh` always installs. To turn a topic off, run `install.sh` with the remaining topics; it removes the topic's files and keys.

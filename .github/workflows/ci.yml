@@ -43,6 +43,6 @@ jobs:
           persist-credentials: false
       - name: ShellCheck
         run: >-
-          shellcheck -x --source-path=SCRIPTDIR
+          shellcheck -x --source-path=SCRIPTDIR install.sh
           tests/*.sh tests/lib/*.sh tests/opt-in/*.sh hooks/*.sh
           hooks/lib/*.sh opt-in/*/hooks/*.sh

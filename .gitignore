@@ -6,6 +6,7 @@
 !/.github
 
 !/LICENSE
+!/install.sh
 !/settings.json
 
 !/CLAUDE.md

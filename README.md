@@ -34,6 +34,19 @@ A personal, user-level [Claude Code](https://code.claude.com) configuration.
 
 The [settings reference](https://code.claude.com/docs/en/settings-reference) describes each setting.
 
+## Installation
+
+Install or update the core and the chosen [opt-in topics](docs/opt-in.md) in a terminal, outside Claude Code:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/jarovarga/ccc/main/install.sh | bash -s -- git github rtk code
+```
+
+- A later run without topics installs the ones remembered in `~/.claude/ccc.conf`; naming topics replaces them.
+- `~/.claude/settings.json` is rebuilt on every run, and the previous one is kept as `settings.json.bak`. Put your own settings, such as the model or extra permission rules, into `~/.claude/ccc.local.json`; its arrays are added to those of the repository.
+- Files that an earlier run installed and the repository no longer has are removed; `rules/local/` is never overwritten.
+- `CCC_REF` installs another branch, tag or commit.
+
 ## Limitations
 
 - Permission rules match the text of a command, so another form of it, such as an absolute path or `bash -lc`, gets past them; only the sandbox holds.
@@ -51,6 +64,7 @@ The [settings reference](https://code.claude.com/docs/en/settings-reference) des
 | `skills/` | Skills and slash commands that the user or Claude can start. |
 | `tests/` | A quality assurance script for a live session and automated tests for the configuration. |
 | `CLAUDE.md` | Instructions that Claude loads at the start of every session. |
+| `install.sh` | Installer that downloads the repository and sets up `~/.claude`. |
 | `settings.json` | User settings for permissions, the sandbox and the interface. |
 
 ## Local rules
@@ -61,9 +75,7 @@ The [settings reference](https://code.claude.com/docs/en/settings-reference) des
 - A rule for some files only goes into its own file with `paths`.
 - Claude can edit the directory, but every edit prompts first.
 - `/codify` writes new rules there.
-
-> [!warning]
-> When updating `~/.claude/rules/` from the repository, do not overwrite your own `local/` with the empty one.
+- `install.sh` creates only the files that are missing there.
 
 ## Compatibility
 
