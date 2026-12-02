@@ -102,7 +102,10 @@ assert_jq "${CORE}" '.workflowKeywordTriggerEnabled == false'
 
 begin 'deny rules'
 assert_jq "${CORE}" '[.permissions.deny[] | select(startswith("Bash("))]
-  | sort == ["Bash(env)", "Bash(printenv*)", "Bash(sudo *)"]'
+  | sort == ([
+  "Bash(bash -c*)", "Bash(eval *)", "Bash(sh -c*)", "Bash(zsh -c*)",
+  "Bash(env)", "Bash(printenv*)", "Bash(sudo *)"
+] | sort)'
 
 begin 'credential files denied'
 assert_jq "${CORE}" '[.permissions.deny[] | select(startswith("Bash(") | not)]
@@ -117,10 +120,9 @@ assert_jq "${CORE}" '[.permissions.deny[] | select(startswith("Bash(") | not)]
 
 begin 'ask rules'
 assert_jq "${CORE}" '.permissions.ask | sort == ([
-  "Bash(bash -c*)", "Bash(eval *)", "Bash(sh -c*)", "Bash(zsh -c*)",
-  "Bash(rm *)", "Bash(find *-delete*)", "Bash(rsync *--delete*)",
+  "Bash(find *-delete*)", "Bash(rsync *--delete*)",
   "Bash(shred *)", "Bash(truncate *)",
-  "Edit(**/.gitignore)", "Edit(**/.mcp.json)"
+  "Edit(**/.mcp.json)"
 ] | sort)'
 
 finish

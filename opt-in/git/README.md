@@ -9,6 +9,7 @@ Rules, a hook and permissions for working with Git.
 - Claude runs no remote Git operations (clone, fetch, pull, push) and asks the user to run them with `!`.
 - The built-in Git instructions are off, as they conflict with the rules.
 - The hook blocks Git commands that skip the Git hooks (`--no-verify`, `commit -n`, `am -n`) or set configuration for one command (`git -c`, `--config-env`, `GIT_CONFIG_*`).
+- The hook also blocks `push` and commands that discard work Git cannot restore (`checkout .`, `checkout --`, `checkout --force`, `stash drop`, `stash clear`, `branch -D`, `branch --force`), matched by the subcommand, so a commit message that mentions them passes. Claude then takes another way without a prompt.
 - Permission rules deny Git commands that cannot be undone or reach a remote, such as `push`, `reset --hard`, `clean` and `restore`.
 - Neither Claude nor sandboxed commands can write `.git/config` or `.git/hooks` in a repository under the home directory, as their contents can run a program.
 - Sandboxed Git can read `~/.config/git/allowed_signers` to verify SSH signatures, see [docs/ssh.md](../../docs/ssh.md).

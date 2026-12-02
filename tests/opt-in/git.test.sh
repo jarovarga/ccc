@@ -40,11 +40,12 @@ assert_jq "${SETTINGS}" '.sandbox.filesystem.allowRead
 begin 'destructive git commands denied'
 assert_jq "${SETTINGS}" '[.permissions.deny[] | select(startswith("Bash("))]
   | sort == ([
-  "checkout *-- *", "clean*", "filter-repo*", "gc --prune*", "push*",
+  "checkout *-- *", "clean*", "filter-repo*", "gc --prune*",
   "reflog expire*", "reset --hard*", "restore*", "stash clear*",
   "switch *--discard-changes*", "switch *--force*", "switch -f*",
   "worktree remove *--force*", "worktree remove -f*"
-] | map("Bash(git " + . + ")", "Bash(git -C * " + . + ")") | sort)'
+] | map("Bash(git " + . + ")", "Bash(git -C * " + . + ")")
+  + ["Bash(git push*)"] | sort)'
 
 # macOS mktemp ignores TMPDIR without a template, and the sandbox allows
 # writes only there.
@@ -81,8 +82,13 @@ assert_hook "${ALLOW}" 'git commit -am "fix" --amend'
 assert_hook "${ALLOW}" 'git commit -uno -m "x"'
 assert_hook "${ALLOW}" 'git commit -c HEAD'
 assert_hook "${ALLOW}" 'git -C repo log -n 5'
-assert_hook "${ALLOW}" 'git push -n'
 assert_hook "${ALLOW}" 'git revert -n HEAD'
+assert_hook "${ALLOW}" 'git checkout main'
+assert_hook "${ALLOW}" 'git checkout -b feature'
+assert_hook "${ALLOW}" 'git stash'
+assert_hook "${ALLOW}" 'git stash pop'
+assert_hook "${ALLOW}" 'git branch -d feature'
+assert_hook "${ALLOW}" 'git branch --list'
 assert_hook "${ALLOW}" 'git merge --no-verify-signatures main'
 assert_hook "${ALLOW}" 'git log -- --no-verify'
 assert_hook "${ALLOW}" 'git -C -c status'
@@ -93,6 +99,27 @@ assert_hook "${ALLOW}" 'git commit -m "Never use --no-verify here"'
 assert_hook "${ALLOW}" 'git commit -m "Drop git -c and commit -n"'
 assert_hook "${ALLOW}" $'git commit -F - <<EOF\nskip --no-verify\nEOF'
 assert_hook "${ALLOW}" 'git commit -m "GIT_CONFIG_COUNT=1 is risky"'
+
+begin 'push blocked, a message about it passes'
+assert_hook "${BLOCK}" 'git push'
+assert_hook "${BLOCK}" 'git push -n'
+assert_hook "${BLOCK}" 'git -C repo push origin main'
+assert_hook "${BLOCK}" 'git --git-dir=.git push'
+assert_hook "${ALLOW}" "git -C repo commit -m 'Fix push handling'"
+assert_hook "${ALLOW}" 'git commit -m push'
+
+begin 'discarding work blocked'
+assert_hook "${BLOCK}" 'git checkout .'
+assert_hook "${BLOCK}" 'git checkout -- src/app.php'
+assert_hook "${BLOCK}" 'git checkout HEAD -- .'
+assert_hook "${BLOCK}" 'git checkout -f main'
+assert_hook "${BLOCK}" 'git -C repo checkout --force main'
+assert_hook "${BLOCK}" 'git stash drop'
+assert_hook "${BLOCK}" 'git stash clear'
+assert_hook "${BLOCK}" 'git branch -D feature'
+assert_hook "${BLOCK}" 'git branch -dD feature'
+assert_hook "${BLOCK}" 'git branch -d --force feature'
+assert_hook "${BLOCK}" 'git branch -f main HEAD~1'
 
 begin 'hooks skipped'
 assert_hook "${BLOCK}" 'git commit --no-verify -m "x"'

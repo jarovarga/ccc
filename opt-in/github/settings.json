@@ -38,16 +38,22 @@
       "Bash(gh * merge*)",
       "Bash(gh * reopen*)",
       "Bash(gh * review*)",
-      "Bash(gh api *)",
+      "Bash(gh api *--input*)",
+      "Bash(gh api *--method*)",
+      "Bash(gh api *-F*)",
+      "Bash(gh api *-X*)",
+      "Bash(gh api *-f*)",
       "Bash(gh release *)",
       "Bash(gh secret *)",
       "Bash(gh variable *)",
       "Bash(gh workflow run*)"
     ],
     "deny": [
+      "Bash(gh alias*)",
       "Bash(gh auth status *--show-token*)",
       "Bash(gh auth status *-t*)",
       "Bash(gh auth token*)",
+      "Bash(gh ext*)",
       "Bash(gh repo delete*)",
 
       "Edit(~/.config/gh/**)",

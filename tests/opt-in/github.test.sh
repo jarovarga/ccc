@@ -6,7 +6,17 @@ set -o pipefail
 # shellcheck source=../lib/check.sh
 source "$(dirname -- "${BASH_SOURCE[0]}")/../lib/check.sh" || exit 1
 
+readonly SETTINGS="${CCC_ROOT}/opt-in/github/settings.json"
 readonly BLOCK=2 ALLOW=0
+
+begin 'programs outside the sandbox denied'
+assert_jq "${SETTINGS}" '.permissions.deny | index("Bash(gh alias*)") != null'
+assert_jq "${SETTINGS}" '.permissions.deny | index("Bash(gh ext*)") != null'
+
+begin 'gh api asks only for writes'
+assert_jq "${SETTINGS}" '[.permissions.ask[] | select(startswith("Bash(gh api"))]
+  | sort == ["Bash(gh api *--input*)", "Bash(gh api *--method*)",
+    "Bash(gh api *-F*)", "Bash(gh api *-X*)", "Bash(gh api *-f*)"]'
 
 # macOS mktemp ignores TMPDIR without a template, and the sandbox allows
 # writes only there.

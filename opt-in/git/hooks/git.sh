@@ -3,7 +3,9 @@
 # configuration for one command, which git.md forbids: --no-verify and its
 # abbreviations, commit -n and am -n, git -c and --config-env before the
 # subcommand, GIT_CONFIG_* variables, which give configuration through the
-# environment, and git${IFS}…, which hides the options from the checks.
+# environment, and git${IFS}…, which hides the options from the checks. It also
+# blocks push and the subcommands that discard work Git cannot restore, so that
+# Claude chooses another way instead of the user approving each call.
 # Configuration such as core.hooksPath or core.pager can run a program; the
 # sandbox already keeps Git from writing it to .git/config or ~/.gitconfig.
 #
@@ -59,19 +61,61 @@ is_short_no_verify() {
   return 1
 }
 
+# Blocks a subcommand that reaches a remote or discards work that Git cannot
+# restore: push, checkout of paths (., --) or with --force, stash drop and
+# clear, and branch -D or --force. The subcommand is matched, not the text, so
+# a commit message that mentions push passes. Arguments: the subcommand, then
+# the words after it.
+check_subcommand() {
+  local subcommand=$1 arg
+  shift
+  case ${subcommand} in
+    push)
+      deny "git push reaches a remote, which the user runs. Ask the user to" \
+        "run it with !."
+      ;;
+    checkout)
+      for arg in "$@"; do
+        case ${arg} in
+          . | -- | -f | --force)
+            deny "git checkout ${arg} can discard uncommitted changes. Commit" \
+              "or stash them first, or leave the files as they are."
+            ;;
+        esac
+      done
+      ;;
+    stash)
+      if [[ "${1:-}" == drop || "${1:-}" == clear ]]; then
+        deny "git stash $1 deletes stashed changes. Leave the stash as it is," \
+          "or ask the user."
+      fi
+      ;;
+    branch)
+      for arg in "$@"; do
+        if [[ "${arg}" == --force \
+          || ("${arg}" == -[!-]* && "${arg}" == *[Df]*) ]]; then
+          deny "git branch ${arg} can drop unmerged commits. Use git branch" \
+            "-d, which refuses unmerged branches, or ask the user."
+        fi
+      done
+      ;;
+  esac
+}
+
 # Checks the words after git. Options before the subcommand are global: -c and
 # --config-env set configuration, and -C, --git-dir, --work-tree, --namespace
 # and --attr-source take a separate value. Everything after -- is a path.
 check_git() {
-  local arg subcommand='' skip_next=0
+  local arg subcommand='' skip_next=0 paths=0
+  local -a rest=()
   for arg in "$@"; do
     if [[ "${skip_next}" -eq 1 ]]; then
       skip_next=0
       continue
     fi
-    [[ "${arg}" == -- ]] && return 0
     if [[ -z "${subcommand}" ]]; then
       case ${arg} in
+        --) return 0 ;;
         -c | -c?* | --config-env | --config-env=*)
           deny "git -c and --config-env set configuration that can run a" \
             "program (core.hooksPath, core.pager, an alias). Leave the" \
@@ -85,6 +129,12 @@ check_git() {
       esac
       continue
     fi
+    ((paths)) && continue
+    rest+=("${arg}")
+    if [[ "${arg}" == -- ]]; then
+      paths=1
+      continue
+    fi
     if is_no_verify "${arg}"; then
       deny "${arg} skips the Git hooks. Fix what the hook reports instead."
     fi
@@ -94,6 +144,10 @@ check_git() {
         "Fix what the hook reports instead."
     fi
   done
+  # The guarded expansion keeps Bash 3.2 from failing on an empty array.
+  [[ -n "${subcommand}" ]] \
+    && check_subcommand "${subcommand}" ${rest[@]+"${rest[@]}"}
+  return 0
 }
 
 # Checks one simple command. Argument: the command as a line of words.

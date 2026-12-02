@@ -10,6 +10,8 @@ Lets Claude work with GitHub through the `gh` CLI.
 - `gh` runs only on its own in a call, without a pipe, chaining or a redirect other than `2>&1`.
 - Output is filtered with `--jq`, `--json` or `--limit` instead of a pipe.
 - `gh` runs only against `github.com`.
+- Commands that change GitHub, such as `create`, `comment`, `merge` or `gh api` with a method, fields or input, ask first; auto mode decides on the rest, including a plain `gh api` read.
+- `gh alias` and `gh extension` are denied, because an alias or an extension runs any program outside the sandbox.
 
 > [!note]
 > The hook is a safety net: it does not follow `bash -c`, `eval`, scripts or a host in a variable.
