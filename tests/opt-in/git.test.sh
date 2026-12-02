@@ -105,6 +105,8 @@ assert_hook "${BLOCK}" 'git push'
 assert_hook "${BLOCK}" 'git push -n'
 assert_hook "${BLOCK}" 'git -C repo push origin main'
 assert_hook "${BLOCK}" 'git --git-dir=.git push'
+assert_hook "${BLOCK}" 'rtk bypass git push'
+assert_hook "${BLOCK}" 'rtk -v bypass git push'
 assert_hook "${ALLOW}" "git -C repo commit -m 'Fix push handling'"
 assert_hook "${ALLOW}" 'git commit -m push'
 

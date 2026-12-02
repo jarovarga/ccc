@@ -127,7 +127,7 @@ check_gh() {
 # Checks one simple command. Argument: the command as a line of words.
 check_segment() {
   local -a words=()
-  local index command_word
+  local index command_word word
 
   read -r -a words <<<"$1"
   ((${#words[@]} > 0)) || return 0
@@ -140,6 +140,11 @@ check_segment() {
   fi
   if [[ ${command_word##*/} == gh ]]; then
     GH_SEEN=1
+    for word in "${words[@]:0:index}"; do
+      if [[ ${word##*/} == rtk ]]; then
+        deny "gh through rtk (rtk gh, rtk bypass gh) does not match excludedCommands, so it stays in the sandbox and fails there. Run gh alone, unfiltered."
+      fi
+    done
     check_gh "${index}" "${words[@]}"
   fi
 }

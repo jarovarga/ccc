@@ -157,6 +157,15 @@ is_wrapper() {
   return 1
 }
 
+# Succeeds for the subcommands of rtk that run the command after them, as in
+# rtk bypass gh. Only valid after rtk and its options, as test is also a command.
+is_rtk_runner() {
+  case $1 in
+    bypass | run | err | test | summary) return 0 ;;
+  esac
+  return 1
+}
+
 # Succeeds for the options of a wrapper that take a separate value, such as
 # sudo -u <user> or nice -n <count>.
 is_wrapper_value_option() {
@@ -164,6 +173,7 @@ is_wrapper_value_option() {
     -u | -g | -n | -C | -s | -d | -I | -L | -P | -S | -a | -k | -h | -R | -U) return 0 ;;
     --user | --group | --signal | --kill-after | --adjustment | --chdir) return 0 ;;
     --max-args | --max-procs | --delimiter | --arg-file | --replace) return 0 ;;
+    --shell) return 0 ;;
   esac
   return 1
 }
@@ -183,14 +193,17 @@ has_ifs_expansion() {
 # Prints the index of the command a simple command runs, after its leading
 # assignments and wrappers. Arguments: the words of the command.
 command_index() {
-  local count=$# index=0 after_wrapper=0
+  local count=$# index=0 after_wrapper=0 after_rtk=0
   local -a words=("$@")
 
   while ((index < count)); do
     if [[ ${words[index]} =~ ${ASSIGNMENT_RE} ]]; then
       :
+    elif ((after_rtk)) && is_rtk_runner "${words[index]}"; then
+      after_rtk=0
     elif is_wrapper "${words[index]}"; then
       after_wrapper=1
+      [[ ${words[index]} == rtk ]] && after_rtk=1
     elif ((after_wrapper)) && is_wrapper_argument "${words[index]}"; then
       if is_wrapper_value_option "${words[index]}"; then
         index=$((index + 1))

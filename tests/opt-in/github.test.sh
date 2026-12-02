@@ -98,6 +98,15 @@ assert_hook "${BLOCK}" 'gh repo view https://user@example.invalid:8443/o/r'
 assert_hook "${BLOCK}" 'gh repo view 10.0.0.1/o/r'
 assert_hook "${BLOCK}" 'gh repo view localhost/o/r'
 
+begin 'gh through rtk blocked'
+assert_hook "${BLOCK}" 'rtk gh pr list'
+assert_hook "${BLOCK}" 'rtk bypass gh api user'
+assert_hook "${BLOCK}" 'rtk run gh pr list'
+assert_hook "${BLOCK}" 'rtk -v bypass gh pr list'
+assert_hook "${BLOCK}" 'rtk err --shell sh gh pr list'
+assert_hook "${ALLOW}" 'rtk grep gh hooks'
+assert_hook "${ALLOW}" 'rtk bypass ls'
+
 begin 'IFS expansion blocked'
 assert_hook "${BLOCK}" "gh repo view\${IFS}example.invalid/o/r"
 
