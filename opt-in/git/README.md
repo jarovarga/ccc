@@ -11,7 +11,7 @@ Rules, a hook and permissions for working with Git.
 - The hook blocks Git commands that skip the Git hooks (`--no-verify`, `commit -n`, `am -n`) or set configuration for one command (`git -c`, `--config-env`, `GIT_CONFIG_*`).
 - The hook also blocks `push` and commands that discard work Git cannot restore (`checkout .`, `checkout --`, `checkout --force`, `stash drop`, `stash clear`, `branch -D`, `branch --force`), matched by the subcommand, so a commit message that mentions them passes. Claude then takes another way without a prompt.
 - Permission rules deny Git commands that cannot be undone or reach a remote, such as `push`, `reset --hard`, `clean` and `restore`.
-- Neither Claude nor sandboxed commands can write `.git/config` or `.git/hooks` in a repository under the home directory, as their contents can run a program.
+- Neither Claude nor sandboxed commands can write `.git/config` or `.git/hooks` in a repository under the home directory, as their contents can run a program; `git init` there therefore fails in the sandbox, so run it with `!`.
 - Sandboxed Git can read `~/.config/git/allowed_signers` to verify SSH signatures, see [docs/ssh.md](../../docs/ssh.md).
 
 > [!note]
