@@ -33,7 +33,7 @@ assert_jq "${CORE}" '.sandbox | keys == [
   "enabled", "excludedCommands", "failIfUnavailable", "network"
 ]'
 assert_jq "${CORE}" '.sandbox.credentials | keys == ["files"]'
-assert_jq "${CORE}" '.sandbox.network | keys == ["allowedDomains"]'
+assert_jq "${CORE}" '.sandbox.network | keys == ["allowLocalBinding", "allowedDomains"]'
 
 begin 'strict sandbox'
 assert_jq "${CORE}" '.sandbox.enabled == true'
@@ -68,8 +68,9 @@ assert_jq "${CORE}" '.autoCompactWindow == 250000'
 assert_jq "${CORE}" '.bashOutputMaxChars == 10000'
 assert_jq "${CORE}" '.skillListingMaxDescChars == 512'
 
-begin 'closed network'
+begin 'closed network, local servers allowed'
 assert_jq "${CORE}" '.sandbox.network.allowedDomains == []'
+assert_jq "${CORE}" '.sandbox.network.allowLocalBinding == true'
 
 begin 'allow outside Bash'
 assert_jq "${CORE}" '[.permissions.allow[] | select(startswith("Bash(") | not)]

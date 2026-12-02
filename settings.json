@@ -178,6 +178,7 @@
     "excludedCommands": [],
     "failIfUnavailable": true,
     "network": {
+      "allowLocalBinding": true,
       "allowedDomains": []
     }
   },
