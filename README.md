@@ -43,7 +43,9 @@ curl -fsSL https://raw.githubusercontent.com/jarovarga/ccc/main/install.sh | bas
 ```
 
 - A later run without topics installs the ones remembered in `~/.claude/ccc.conf`; naming topics replaces them.
-- `~/.claude/settings.json` is rebuilt on every run, and the previous one is kept as `settings.json.bak`. Put your own settings, such as the model or extra permission rules, into `~/.claude/ccc.local.json`; its arrays are added to those of the repository.
+- `~/.claude/settings.json` is updated in place, and the previous one is kept as `settings.json.bak`.
+- Your own settings and changes, including those Claude Code writes, stay; settings the repository has dropped are removed unless you changed them.
+- `~/.claude/ccc.settings.json` records what the last run installed and is not meant to be edited.
 - Files that an earlier run installed and the repository no longer has are removed; `rules/local/` is never overwritten.
 - `CCC_REF` installs another branch, tag or commit.
 

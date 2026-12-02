@@ -7,10 +7,10 @@
 # Downloads the repository from GitHub and copies CLAUDE.md, agents, hooks,
 # rules and skills of the core and of the named opt-in topics. The topics are
 # remembered in ccc.conf, so a later run without arguments installs the same
-# ones. settings.json is rebuilt on every run from the core, the topics and
-# the user's own ccc.local.json, so that a rule removed from the repository
-# disappears too; arrays are combined, other values of a later file win. The
-# previous settings.json is kept as settings.json.bak.
+# ones. settings.json is updated in place: what ccc installed last time is kept
+# in ccc.settings.json, so that a value removed from the repository disappears
+# while the user's own settings and changes stay. The previous settings.json
+# is kept as settings.json.bak.
 #
 # Files installed by an earlier run and no longer in the repository are
 # removed, as listed in ccc.manifest. rules/local/ belongs to the user: its
@@ -112,36 +112,107 @@ remove_stale() {
   done <"$2"
 }
 
-# Writes settings.json from the core, the topics and ccc.local.json.
-# Arguments: the source, the target, the topics.
-build_settings() {
-  local source=$1 target=$2 topic
+# Prints the jq functions for settings. merge($b) is a deep merge: arrays are
+# combined, other values of $b win. update(current; previous ccc; new ccc) is
+# a three-way merge: a value the user has not changed follows ccc, a changed
+# or own value stays, and what ccc no longer has is removed unless the user
+# changed it. null stands for a missing key, which settings never need as a
+# value.
+jq_functions() {
+  cat <<'EOF'
+  def merge($b):
+    if type == "object" and ($b | type) == "object" then
+      reduce ($b | keys_unsorted[]) as $k (.; .[$k] |= merge($b[$k]))
+    elif type == "array" and ($b | type) == "array" then . + ($b - .)
+    elif $b == null then .
+    else $b end;
+  def obj: if type == "object" then . else {} end;
+  def arr: if type == "array" then . else [] end;
+  def update($c; $o; $n):
+    if $n != null and $c != null and ($c | type) != ($n | type) then
+      if $c == $o then $n else $c end
+    elif ($n | type) == "object" then
+      ($c | obj) as $cur | ($o | obj) as $old
+      | ($cur | keys_unsorted) as $keys
+      | reduce ($keys + (($n | keys_unsorted) - $keys))[] as $k ({};
+            update($cur[$k]; $old[$k]; $n[$k]) as $v
+            | if $v == null then . else .[$k] = $v end)
+      | if . == {} and ($c | type) != "object" then null else . end
+    elif ($n | type) == "array" then
+      (($c | arr) - (($o | arr) - $n)) as $kept
+      | $kept + ((($n - ($o | arr)) - $kept))
+    elif $n != null then
+      if $c == $o then $n else $c end
+    elif $o == null or $c == null then $c
+    elif ($c | type) == "object" and ($o | type) == "object" then
+      update($c; $o; {}) | if . == {} then null else . end
+    elif ($c | type) == "array" and ($o | type) == "array" then
+      ($c - $o) | if . == [] then null else . end
+    elif $c == $o then null
+    else $c end;
+  def combine: reduce .[] as $file ({}; merge($file));
+  def install: update($c[0]; $o[0]; $n[0]) // {};
+EOF
+}
+
+# Writes the settings of the core and the topics to a file.
+# Arguments: the source, the file, the topics.
+build_ccc_settings() {
+  local source=$1 out=$2 topic
   local -a files=("$1/settings.json")
   shift 2
   for topic in "$@"; do
     [[ -f "${source}/opt-in/${topic}/settings.json" ]] \
       && files+=("${source}/opt-in/${topic}/settings.json")
   done
-  files+=("${target}/ccc.local.json")
-  jq -s '
-    def merge($b):
-      if type == "object" and ($b | type) == "object" then
-        reduce ($b | keys_unsorted[]) as $k (.; .[$k] |= merge($b[$k]))
-      elif type == "array" and ($b | type) == "array" then . + ($b - .)
-      elif $b == null then .
-      else $b end;
-    reduce .[] as $file ({}; merge($file))
-  ' "${files[@]}" >"${WORK_DIR}/settings.json" || return 1
+  jq -s "$(jq_functions) combine" "${files[@]}" >"${out}"
+}
+
+# Succeeds if the file is missing or holds a JSON object. Argument: the file.
+check_settings_file() {
+  [[ ! -e "$1" ]] || jq -e 'type == "object"' -- "$1" >/dev/null 2>&1
+}
+
+# Updates settings.json with the new ccc settings, keeping the user's own
+# changes. ccc.settings.json holds what the previous run installed; both files
+# are replaced together, so that they always match.
+# Arguments: the target, the new ccc settings.
+update_settings() {
+  local target=$1 new=$2
+  local current="${target}/settings.json" old="${target}/ccc.settings.json"
+  local empty="${WORK_DIR}/empty.json"
+  # Temporary files in the target, so that mv renames on one file system.
+  local next="${target}/.settings.json.ccc-new"
+  local next_old="${target}/.ccc.settings.json.ccc-new"
+  printf '{}\n' >"${empty}" || return 1
+  [[ -f "${current}" ]] || current=${empty}
+  [[ -f "${old}" ]] || old=${empty}
+  if ! jq -n --slurpfile c "${current}" --slurpfile o "${old}" \
+    --slurpfile n "${new}" "$(jq_functions) install" >"${next}" \
+    || ! cp -- "${new}" "${next_old}"; then
+    rm -f -- "${next}" "${next_old}"
+    return 1
+  fi
   if [[ -f "${target}/settings.json" ]]; then
     cp -p -- "${target}/settings.json" "${target}/settings.json.bak" \
       || return 1
   fi
-  mv -- "${WORK_DIR}/settings.json" "${target}/settings.json"
+  mv -- "${next}" "${target}/settings.json" || return 1
+  if ! mv -- "${next_old}" "${target}/ccc.settings.json"; then
+    # A stale ccc.settings.json would make ccc values look like the user's.
+    if [[ "${current}" == "${empty}" ]]; then
+      rm -f -- "${target}/settings.json"
+    else
+      cp -p -- "${target}/settings.json.bak" "${target}/settings.json"
+    fi
+    rm -f -- "${next_old}"
+    return 1
+  fi
 }
 
 main() {
   local target=${CLAUDE_CONFIG_DIR:-${HOME}/.claude} ref=${CCC_REF:-main}
-  local source topics topic
+  local source topics topic file
   local -a topic_list=()
 
   command -v jq >/dev/null || die "jq is required."
@@ -160,6 +231,11 @@ main() {
   [[ -f "${source}/settings.json" ]] || die "${source} is not a ccc tree."
 
   mkdir -p -- "${target}" || die "could not create ${target}."
+  # Checked before copying anything, so that a failure leaves no half install.
+  for file in settings.json ccc.settings.json; do
+    check_settings_file "${target}/${file}" \
+      || die "${target}/${file} is not a valid JSON object; fix it first."
+  done
   topics=$(resolve_topics "${source}" "${target}/ccc.conf" "$@") || exit 1
   while IFS= read -r topic; do
     [[ -n "${topic}" ]] && topic_list+=("${topic}")
@@ -182,17 +258,16 @@ main() {
   mv -- "${WORK_DIR}/manifest" "${target}/ccc.manifest" \
     || die "could not write ccc.manifest."
 
-  [[ -f "${target}/ccc.local.json" ]] || printf '{}\n' \
-    >"${target}/ccc.local.json" || die "could not create ccc.local.json."
-  build_settings "${source}" "${target}" \
+  build_ccc_settings "${source}" "${WORK_DIR}/ccc.json" \
     ${topic_list[@]+"${topic_list[@]}"} \
-    || die "could not build settings.json; ccc.local.json may be invalid."
+    || die "could not build the ccc settings."
+  update_settings "${target}" "${WORK_DIR}/ccc.json" \
+    || die "could not update settings.json and ccc.settings.json."
   printf '%s\n' "${topics}" >"${target}/ccc.conf" \
     || die "could not write ccc.conf."
 
   info "installed into ${target} with topics:" \
     "$(printf '%s ' ${topic_list[@]+"${topic_list[@]}"})"
-  info "put your own settings into ${target}/ccc.local.json."
 }
 
 main "$@"

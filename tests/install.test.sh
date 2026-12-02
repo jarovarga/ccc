@@ -59,8 +59,15 @@ assert_jq "${SETTINGS}" '.sandbox.excludedCommands == ["gh *"]'
 assert_jq "${SETTINGS}" '.sandbox.enabled == true'
 
 begin 'personal settings and local rules kept'
-printf '{"model": "opus", "permissions": {"allow": ["Bash(make *)"]}}\n' \
-  >"${TARGET}/ccc.local.json" || exit 1
+assert_jq "${TARGET}/ccc.settings.json" '.sandbox.enabled == true'
+# Edits settings.json as the user or Claude Code would.
+edit_settings() {
+  jq "$1" "${SETTINGS}" >"${WORK_DIR}/edited.json" \
+    && mv -- "${WORK_DIR}/edited.json" "${SETTINGS}"
+}
+edit_settings '.model = "opus" | .permissions.allow += ["Bash(make *)"]
+  | .sandbox.enabled = false
+  | .permissions.deny -= ["Bash(sudo *)"]' || exit 1
 printf 'mine\n' >"${TARGET}/rules/local/mine.md" || exit 1
 printf 'edited\n' >"${TARGET}/rules/local/codex.md" || exit 1
 install || fail "install without topics failed"
@@ -68,10 +75,44 @@ assert_jq "${SETTINGS}" '.model == "opus"'
 assert_jq "${SETTINGS}" '.permissions.allow | index("Bash(make *)") != null'
 assert_jq "${SETTINGS}" \
   '.permissions.allow | index("Edit(./.sandbox/**)") != null'
+assert_jq "${SETTINGS}" '.sandbox.enabled == false'
+assert_jq "${SETTINGS}" '.permissions.deny | index("Bash(sudo *)") == null'
 assert_installed rules/local/mine.md
 [[ "$(<"${TARGET}/rules/local/codex.md")" == edited ]] \
   || fail "rules/local/codex.md overwritten"
 [[ -f "${SETTINGS}.bak" ]] || fail "settings.json.bak missing"
+
+begin 'settings removed from ccc removed, unless changed'
+edit_settings '.permissions.allow += ["Bash(old-ccc *)"]
+  | .oldKey = "mine" | .oldUnchanged = 1' || exit 1
+jq '.permissions.allow += ["Bash(old-ccc *)"] | .oldKey = "ccc"
+  | .oldUnchanged = 1' "${TARGET}/ccc.settings.json" \
+  >"${WORK_DIR}/old.json" || exit 1
+mv -- "${WORK_DIR}/old.json" "${TARGET}/ccc.settings.json" || exit 1
+install || fail "install after a ccc change failed"
+assert_jq "${SETTINGS}" '.permissions.allow | index("Bash(old-ccc *)") == null'
+assert_jq "${SETTINGS}" '.oldKey == "mine"'
+assert_jq "${SETTINGS}" 'has("oldUnchanged") | not'
+assert_jq "${SETTINGS}" '.model == "opus"'
+
+begin 'unchanged values follow ccc, key order and types kept'
+# Applies the jq filter to both settings.json and ccc.settings.json, as if an
+# earlier ccc release had installed the change. Argument: the filter.
+edit_both() {
+  edit_settings "$1" || return 1
+  jq "$1" "${TARGET}/ccc.settings.json" >"${WORK_DIR}/old.json" \
+    && mv -- "${WORK_DIR}/old.json" "${TARGET}/ccc.settings.json"
+}
+edit_both '.sandbox.enabled = false | .oldGroup = {"a": 1}
+  | .hooks.PreToolUse += [{"matcher": "Old", "hooks": [{"type": "command",
+      "command": "~/.claude/hooks/gone.sh"}]}]' || exit 1
+edit_settings '{"first": 1} + . | .statusLine = false' || exit 1
+install || fail "install after an earlier ccc release failed"
+assert_jq "${SETTINGS}" '.sandbox.enabled == true'
+assert_jq "${SETTINGS}" 'has("oldGroup") | not'
+assert_jq "${SETTINGS}" '[.hooks.PreToolUse[].matcher] | index("Old") == null'
+assert_jq "${SETTINGS}" 'keys_unsorted[0] == "first"'
+assert_jq "${SETTINGS}" '.statusLine == false'
 
 begin 'remembered topics reused'
 assert_installed hooks/github.sh
@@ -87,6 +128,31 @@ assert_absent hooks/github.sh
 assert_absent rules/github.md
 assert_installed hooks/git.sh
 assert_jq "${SETTINGS}" '(.sandbox.excludedCommands // []) == []'
+
+begin 'existing settings kept on a first install'
+rm -f -- "${TARGET}/ccc.settings.json" || exit 1
+printf '{"env": {"FOO": "bar"}, "permissions": {"allow": ["Bash(own *)"]}}\n' \
+  >"${SETTINGS}" || exit 1
+install || fail "install over existing settings failed"
+assert_jq "${SETTINGS}" '.env.FOO == "bar"'
+assert_jq "${SETTINGS}" '.permissions.allow | index("Bash(own *)") != null'
+assert_jq "${SETTINGS}" '.sandbox.enabled == true'
+[[ -f "${TARGET}/ccc.settings.json" ]] || fail "ccc.settings.json missing"
+
+begin 'invalid settings.json stops before any change'
+cp -p -- "${TARGET}/ccc.settings.json" "${WORK_DIR}/baseline.json" || exit 1
+cp -p -- "${TARGET}/ccc.manifest" "${WORK_DIR}/manifest" || exit 1
+for invalid in '{not json' '[1]'; do
+  printf '%s\n' "${invalid}" >"${SETTINGS}" || exit 1
+  if install git github; then
+    fail "settings.json ${invalid} was accepted"
+  fi
+  [[ "$(<"${SETTINGS}")" == "${invalid}" ]] || fail "settings.json changed"
+done
+cmp -s -- "${WORK_DIR}/baseline.json" "${TARGET}/ccc.settings.json" \
+  || fail "ccc.settings.json changed"
+cmp -s -- "${WORK_DIR}/manifest" "${TARGET}/ccc.manifest" \
+  || fail "files installed despite an invalid settings.json"
 
 begin 'unknown topic rejected'
 if install ../etc; then
