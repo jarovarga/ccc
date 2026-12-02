@@ -69,6 +69,8 @@ The [settings reference](https://code.claude.com/docs/en/settings-reference) des
 
 Requires Claude Code 2.1.332 or later and at least macOS 15 (Sequoia). Updates install no older version, but an older one still starts.
 
+The hooks and the status line need `jq` on the `PATH`; macOS includes it as `/usr/bin/jq`. Without it, `hooks/read.sh` blocks every Bash call.
+
 ## Tests
 
 Quality assurance in Claude Code with this configuration instead of `~/.claude`:
