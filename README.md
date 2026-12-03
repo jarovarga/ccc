@@ -55,6 +55,14 @@ curl -fsSL https://raw.githubusercontent.com/jarovarga/ccc/main/install.sh | bas
 - An allow rule for a WebFetch domain also opens that domain to sandboxed commands.
 - On macOS, sandboxed `/usr/bin/curl` trusts only the roots in `/etc/ssl/cert.pem` and fails with exit code 60 for hosts chained to other roots; set `CURL_CA_BUNDLE` in the project that needs them.
 
+## Design
+
+Each check sits in the layer that can hold it:
+
+- The sandbox is the security boundary for files and the network.
+- Permission rules and hooks guard only secrets and operations that cannot be undone, such as reading credentials, `git push` or discarding uncommitted work.
+- Rules govern everything else, and auto mode approves routine work, so that it does not prompt.
+
 ## Contents
 
 | Path | Purpose |
