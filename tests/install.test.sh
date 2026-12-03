@@ -151,6 +151,42 @@ warnings=$(HOME="${WORK_DIR}" CLAUDE_CONFIG_DIR='' CCC_SOURCE="${CCC_ROOT}" \
 assert_jq "${SETTINGS}" '[.hooks.PreToolUse[].hooks[].command]
   | index("~/.claude/hooks/git.sh") != null'
 
+begin 'failed baseline write restores settings.json'
+mkdir -p -- "${WORK_DIR}/bin" || exit 1
+# A fake mv that fails only the rename onto ccc.settings.json, as a full disk
+# could, after settings.json has been replaced.
+cat >"${WORK_DIR}/bin/mv" <<'EOF' || exit 1
+#!/usr/bin/env bash
+[[ "${!#}" == */ccc.settings.json ]] && exit 1
+exec /bin/mv "$@"
+EOF
+# BSD chmod takes -- only before the mode; the path is absolute anyway.
+chmod +x "${WORK_DIR}/bin/mv" || exit 1
+# Fails if a temporary settings file is left in the target.
+assert_no_leftovers() {
+  [[ ! -e "${TARGET}/.settings.json.ccc-new" \
+    && ! -e "${TARGET}/.ccc.settings.json.ccc-new" ]] \
+    || fail "temporary settings file left behind"
+}
+cp -p -- "${SETTINGS}" "${WORK_DIR}/before.json" || exit 1
+cp -p -- "${TARGET}/ccc.settings.json" "${WORK_DIR}/before-ccc.json" || exit 1
+if PATH="${WORK_DIR}/bin:${PATH}" install git github; then
+  fail "install succeeded although ccc.settings.json was not written"
+fi
+cmp -s -- "${WORK_DIR}/before.json" "${SETTINGS}" \
+  || fail "settings.json not restored"
+cmp -s -- "${WORK_DIR}/before-ccc.json" "${TARGET}/ccc.settings.json" \
+  || fail "ccc.settings.json changed"
+assert_no_leftovers
+rm -f -- "${SETTINGS}" "${TARGET}/ccc.settings.json" || exit 1
+if PATH="${WORK_DIR}/bin:${PATH}" install git github; then
+  fail "first install succeeded although ccc.settings.json was not written"
+fi
+assert_absent settings.json
+assert_absent ccc.settings.json
+assert_no_leftovers
+install git || fail "install after the failed runs failed"
+
 begin 'invalid settings.json stops before any change'
 cp -p -- "${TARGET}/ccc.settings.json" "${WORK_DIR}/baseline.json" || exit 1
 cp -p -- "${TARGET}/ccc.manifest" "${WORK_DIR}/manifest" || exit 1
