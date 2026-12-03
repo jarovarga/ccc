@@ -151,21 +151,31 @@ jq_functions() {
     elif $c == $o then null
     else $c end;
   def combine: reduce .[] as $file ({}; merge($file));
+  def retarget($dir):
+    reduce paths(strings) as $p (.;
+      getpath($p) as $s
+      | if $s | startswith("~/.claude/") | not then .
+        elif $p[-1] == "command" then setpath($p; $dir + $s[9:] | @sh)
+        else setpath($p; $dir + $s[9:]) end);
   def install: update($c[0]; $o[0]; $n[0]) // {};
 EOF
 }
 
-# Writes the settings of the core and the topics to a file.
-# Arguments: the source, the file, the topics.
+# Writes the settings of the core and the topics to a file. Paths under
+# ~/.claude/ are rewritten to point into another target, so that the hooks and
+# directories installed there are used; a command path is quoted for the shell.
+# Arguments: the source, the other target or empty, the file, the topics.
 build_ccc_settings() {
-  local source=$1 out=$2 topic
+  local source=$1 target=$2 out=$3 topic filter
   local -a files=("$1/settings.json")
-  shift 2
+  shift 3
   for topic in "$@"; do
     [[ -f "${source}/opt-in/${topic}/settings.json" ]] \
       && files+=("${source}/opt-in/${topic}/settings.json")
   done
-  jq -s "$(jq_functions) combine" "${files[@]}" >"${out}"
+  filter="$(jq_functions) combine"
+  [[ -z "${target}" ]] || filter+=' | retarget(env.CCC_TARGET)'
+  CCC_TARGET="${target}" jq -s "${filter}" "${files[@]}" >"${out}"
 }
 
 # Succeeds if the file is missing or holds a JSON object. Argument: the file.
@@ -212,7 +222,7 @@ update_settings() {
 
 main() {
   local target=${CLAUDE_CONFIG_DIR:-${HOME}/.claude} ref=${CCC_REF:-main}
-  local source topics topic file
+  local source topics topic file retarget
   local -a topic_list=()
 
   command -v jq >/dev/null || die "jq is required."
@@ -231,6 +241,17 @@ main() {
   [[ -f "${source}/settings.json" ]] || die "${source} is not a ccc tree."
 
   mkdir -p -- "${target}" || die "could not create ${target}."
+  # Settings need an absolute path when it is written into them; CDPATH could
+  # send cd elsewhere and make it print the directory.
+  target=$(CDPATH='' cd -- "${target}" && pwd) \
+    || die "could not open ${target}."
+  # Physical paths, so that a trailing slash or a symlink in HOME still
+  # matches the default target, whose settings keep ~/.claude/.
+  retarget=${target}
+  if [[ "$(CDPATH='' cd -- "${target}" && pwd -P)" \
+    == "$(CDPATH='' cd -- "${HOME}/.claude" 2>/dev/null && pwd -P)" ]]; then
+    retarget=''
+  fi
   # Checked before copying anything, so that a failure leaves no half install.
   for file in settings.json ccc.settings.json; do
     check_settings_file "${target}/${file}" \
@@ -258,7 +279,7 @@ main() {
   mv -- "${WORK_DIR}/manifest" "${target}/ccc.manifest" \
     || die "could not write ccc.manifest."
 
-  build_ccc_settings "${source}" "${WORK_DIR}/ccc.json" \
+  build_ccc_settings "${source}" "${retarget}" "${WORK_DIR}/ccc.json" \
     ${topic_list[@]+"${topic_list[@]}"} \
     || die "could not build the ccc settings."
   update_settings "${target}" "${WORK_DIR}/ccc.json" \

@@ -15,12 +15,13 @@ readonly INSTALLER="${CCC_ROOT}/install.sh"
 WORK_DIR=$(mktemp -d "${TMPDIR:-/tmp}/install.test.XXXXXX") || exit 1
 readonly WORK_DIR
 trap 'rm -rf -- "${WORK_DIR}"' EXIT
-readonly TARGET="${WORK_DIR}/claude"
+readonly TARGET="${WORK_DIR}/.claude"
 readonly SETTINGS="${TARGET}/settings.json"
 
-# Runs the installer on the test target. Arguments: the topics.
+# Runs the installer on the test target, the default one of the test home.
+# Arguments: the topics.
 install() {
-  CLAUDE_CONFIG_DIR="${TARGET}" CCC_SOURCE="${CCC_ROOT}" \
+  HOME="${WORK_DIR}" CLAUDE_CONFIG_DIR='' CCC_SOURCE="${CCC_ROOT}" \
     "${BASH}" -- "${INSTALLER}" "$@" >/dev/null 2>&1
 }
 
@@ -153,6 +154,48 @@ cmp -s -- "${WORK_DIR}/baseline.json" "${TARGET}/ccc.settings.json" \
   || fail "ccc.settings.json changed"
 cmp -s -- "${WORK_DIR}/manifest" "${TARGET}/ccc.manifest" \
   || fail "files installed despite an invalid settings.json"
+
+begin 'another target gets its own paths'
+readonly OTHER="${WORK_DIR}/other dir"
+# Fails unless the filter holds for the settings of the other target, with
+# env.D set to that target as the installer resolves it, since a TMPDIR that
+# ends in a slash puts // into OTHER. Argument: the filter.
+assert_other() {
+  local dir
+  dir=$(CDPATH='' cd -- "${OTHER}" && pwd) || fail "${OTHER} missing"
+  D="${dir}" jq -e "$1" "${OTHER}/settings.json" >/dev/null \
+    || fail "${OTHER}/settings.json: $1"
+}
+HOME="${WORK_DIR}" CLAUDE_CONFIG_DIR="${OTHER}" CCC_SOURCE="${CCC_ROOT}" \
+  "${BASH}" -- "${INSTALLER}" rtk >/dev/null 2>&1 \
+  || fail "install into another target failed"
+assert_other '([.hooks.PreToolUse[].hooks[].command] | sort)
+  == ([env.D + "/hooks/read.sh" | @sh, "rtk hook claude"] | sort)'
+assert_other '.statusLine.command == (env.D + "/hooks/statusline.sh" | @sh)'
+assert_other '.permissions.additionalDirectories == [env.D + "/rules/local"]'
+assert_other '.sandbox.filesystem.allowRead
+  | index(env.D + "/settings.json") != null'
+
+begin 'default target keeps ~ with a trailing slash in HOME'
+# The invalid settings.json test left [1] behind; start as a first install.
+rm -f -- "${SETTINGS}" "${TARGET}/ccc.settings.json" || exit 1
+HOME="${WORK_DIR}/" CLAUDE_CONFIG_DIR='' CCC_SOURCE="${CCC_ROOT}" \
+  "${BASH}" -- "${INSTALLER}" >/dev/null 2>&1 \
+  || fail "install with HOME ending in a slash failed"
+assert_jq "${SETTINGS}" \
+  '.statusLine.command == "~/.claude/hooks/statusline.sh"'
+
+begin 'relative target resolved despite CDPATH'
+mkdir -p -- "${WORK_DIR}/decoy/rel" "${WORK_DIR}/cwd" || exit 1
+(
+  cd -- "${WORK_DIR}/cwd" || exit 1
+  HOME="${WORK_DIR}" CLAUDE_CONFIG_DIR=rel CDPATH="${WORK_DIR}/decoy" \
+    CCC_SOURCE="${CCC_ROOT}" "${BASH}" -- "${INSTALLER}" >/dev/null 2>&1
+) || fail "install into a relative target failed"
+[[ -f "${WORK_DIR}/cwd/rel/settings.json" ]] \
+  || fail "relative target not installed into the working directory"
+[[ ! -e "${WORK_DIR}/decoy/rel/settings.json" ]] \
+  || fail "relative target followed CDPATH"
 
 begin 'unknown topic rejected'
 if install ../etc; then
