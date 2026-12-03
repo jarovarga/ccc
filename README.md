@@ -39,7 +39,7 @@ The [settings reference](https://code.claude.com/docs/en/settings-reference) des
 Install or update the core and the chosen [opt-in topics](docs/opt-in.md) in a terminal, outside Claude Code:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/jarovarga/ccc/main/install.sh | bash -s -- git github rtk code
+curl -fsSL https://raw.githubusercontent.com/jarovarga/ccc/main/install.sh | bash -s -- code git github rtk
 ```
 
 - A later run without topics installs the ones remembered in `~/.claude/ccc.conf`; naming topics replaces them.
