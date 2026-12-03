@@ -6,7 +6,7 @@ Rules, a hook and permissions for working with Git.
 
 - Claude shows the files, hunks and message before every commit and commits only after approval.
 - Commits follow the project's conventions and carry no attribution.
-- Claude runs no remote Git operations (clone, fetch, pull, push) and asks the user to run them with `!`.
+- Claude runs no `git push` or `git pull` and asks the user to run them with `!`.
 - The built-in Git instructions are off, as they conflict with the rules.
 - The hook blocks Git commands that skip the Git hooks (`--no-verify`, `commit -n`, `am -n`) or set configuration for one command (`git -c`, `--config-env`, `GIT_CONFIG_*`).
 - The hook also blocks `push` and commands that discard work Git cannot restore (`checkout .`, `checkout --`, `checkout --force`, `stash drop`, `stash clear`, `branch -D`, `branch --force`), matched by the subcommand, so a commit message that mentions them passes. Claude then takes another way without a prompt.
@@ -31,6 +31,7 @@ Rules, a hook and permissions for working with Git.
 ## Requirements
 
 - Install `jq`.
+- Add `.sandbox/` to the global Git ignore file, such as `~/.config/git/ignore`, so that the scratch files that `rules/agent.md` puts there stay out of `git status` and commits.
 - Install the core `hooks/lib/shell.sh` as `~/.claude/hooks/lib/shell.sh`; without it the hook fails and, through `onFailure: "block"`, blocks every Bash call.
 
 ## Tests

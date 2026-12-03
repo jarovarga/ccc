@@ -1,6 +1,6 @@
 # RTK
 
-This rule applies while the `rtk` hook from the `rtk` topic is in `~/.claude/settings.json`. When a Bash call reports that the hook failed, RTK is missing: the output is unfiltered and the commands in this rule are unavailable.
+When a Bash call reports that the `rtk` hook failed, RTK is missing: the output is unfiltered and the commands in this rule are unavailable.
 
 ## Command output
 

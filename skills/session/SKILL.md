@@ -1,6 +1,6 @@
 ---
 name: session
-description: Saves the state of the work for a new session, or resumes from the saved state.
+description: Save the state of the current work to `.sandbox/context.md` for a new session (`/session save [focus]`), or resume from it (`/session resume`).
 argument-hint: "save [focus] | resume"
 disable-model-invocation: true
 ---
@@ -27,7 +27,7 @@ Outside a Git repository, skip steps 1 and 5 and the `State` section.
 2. If `.sandbox/context.md` exists, read it and ask with AskUserQuestion whether to replace it, extend it or stop.
 3. Write `.sandbox/context.md` with the Write tool, in British English, with these sections:
    - `Next step`: the one concrete action to take first.
-   - One section per point under "Compact instructions" in CLAUDE.md, the single source for what a summary keeps.
+   - One section per point under "Compact instructions" in `~/.claude/CLAUDE.md`, the single source for what a summary keeps.
    - `State`, from step 1:
      - the branch and the commit;
      - the uncommitted files, with those changed in this session marked.

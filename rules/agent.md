@@ -5,7 +5,8 @@
 ### Planning
 
 - Before a non-trivial change, one that cannot be described in one sentence, state concrete success criteria and, for multistep work, a plan with a check per step.
-- Before implementing, name material assumptions, ambiguities and trade-offs; for materially different interpretations, ask which is meant or state the chosen one; never choose silently.
+- Before implementing, name material assumptions, ambiguities and trade-offs.
+- When a request has materially different interpretations, ask which is meant or state the one chosen before acting.
 - Decide minor details that do not affect the outcome, and continue.
 
 ### Working tree
@@ -17,7 +18,7 @@
 ### Debugging
 
 - Diagnose before patching: reproduce a bug with a failing test or command, fix the responsible layer, then re-run; if it cannot be reproduced, say so first.
-- After two failed attempts at the same fix, stop and reassess the diagnosis; ask when still blocked.
+- After two failed attempts to fix the same symptom, stop patching and reassess the diagnosis; ask when still blocked.
 
 ### Verification and reporting
 
@@ -31,13 +32,15 @@
 
 ## Evidence
 
-- Prefer official documentation for the target version over memory.
+- Check version-specific behaviour, API signatures and configuration options in the official documentation for the target version.
+- When that documentation cannot be opened, say that the claim is from memory.
 - Cite only URLs opened in this session that support the claim; never invent URLs or titles.
 - Never invent data, content or identifiers such as prices, dates, reviews, versions or hashes; take them from the source or leave a placeholder such as `<version>`.
 
 ## Communication
 
 - Converse in the user's language.
-- Write new technical documentation, comments and commit messages in British English (`initialise`, `colour`, `centre`); keep the spelling of identifiers, API names, commands and quoted text.
+- Write new technical documentation, comments and commit messages in British English (`initialise`, `colour`, `centre`) unless the project sets another language.
+- Keep the original spelling of identifiers, API names, commands and quoted text.
 - Keep user-facing copy and translations in the project's intended language.
 - Do not ask to confirm a requested code edit unless another rule requires approval; then show the concrete change first.

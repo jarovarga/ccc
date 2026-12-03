@@ -7,7 +7,6 @@ Where the project's framework or coding standard prescribes its own equivalent o
 - Treat the project's `.editorconfig`, formatter, linter and static-analysis configurations as authoritative.
 - Target the language or platform version the project declares, and use a newer feature only when the target supports it.
 - Run project commands with the command runner named in the project instructions.
-- In agent instructions, refer to the project configuration for command definitions; never copy them.
 - Run and document only the scripts that the project's configuration defines; never invent one.
 - At the start of work on a language, check whether the project configures its linter or validator; if it configures none, flag it once in the report and continue, and do not add one unasked.
 
@@ -23,11 +22,12 @@ Where the project's framework or coding standard prescribes its own equivalent o
 
 - Store and process times in UTC and convert them only for display; never assume a day has 86,400 seconds.
 - Give every network call a timeout and handle its failure explicitly.
-- Wrap errors with their original cause and never let low-level or vendor errors cross a layer boundary.
+- Wrap errors with their original cause.
+- At a module's public API, translate low-level or vendor errors into the module's own error types.
 
 ## Changes
 
-- Before the first code edit in a project, read its `README.md` and the documentation relevant to the change.
+- Before the first code edit in a project, read its `README.md`, when present, and the documentation relevant to the change.
 - Use the smallest sufficient solution: add files, abstractions, interfaces, dependencies, workflows or handling only for a concrete need of the task, without speculative features or unrelated refactoring.
 - Reuse existing components, tokens, helpers, tools, dependencies, frameworks, build systems and conventions.
 - Normalise only the lines and blocks that the change edits.
@@ -61,7 +61,9 @@ Where the project's framework or coding standard prescribes its own equivalent o
 
 ## Testing
 
-- If the project has tests, add focused regression coverage for meaningful behaviour changes, following existing test conventions, and cover every change to authentication, authorisation, input handling, secrets or personal data with a test.
+- If the project has tests:
+  - add focused regression coverage for meaningful behaviour changes, following existing test conventions;
+  - cover every change to authentication, authorisation, input handling, secrets or personal data with a test.
 - Avoid implementation-mirroring tests and tests for reversible formatting-only changes.
 - In tests, never call live external services, and restore changed global state.
 - Prefer real collaborators or handwritten fakes over mocks.
