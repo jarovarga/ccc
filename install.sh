@@ -39,6 +39,10 @@ info() {
   printf 'ccc: %s\n' "$*"
 }
 
+warn() {
+  printf 'ccc: warning: %s\n' "$*" >&2
+}
+
 # Downloads the archive of the ref and unpacks it into the directory.
 # Arguments: the ref, the directory.
 download() {
@@ -220,6 +224,32 @@ update_settings() {
   fi
 }
 
+# Warns about hook and status line commands in settings.json that run a
+# missing script of the target's hooks/. A group the user changed outlives the
+# removal of its script by ccc, and a hook with onFailure block would then stop
+# every matching call. The user's settings stay as they are.
+# Arguments: the target, the other target or empty.
+warn_missing_hooks() {
+  local path
+  while IFS= read -r path; do
+    [[ -e "${path}" ]] || warn "settings.json runs the missing ${path}"
+  done < <(CCC_TARGET="$2" jq -r '
+    (if env.CCC_TARGET == "" then "~/.claude" else env.CCC_TARGET end
+      + "/hooks/") as $hooks
+    | ([39] | implode) as $quote
+    # retarget quotes the whole path, which may itself hold a quote; the
+    # script names do not.
+    | ($hooks | @sh | rtrimstr($quote)) as $quoted
+    | ([.hooks | objects | .. | objects | .command | strings]
+      + [.statusLine | objects | .command | strings])[]
+    | if startswith($quoted) then
+        $hooks + (.[($quoted | length):] | split($quote)[0])
+      else split(" ")[0] | select(startswith($hooks)) end
+    | if startswith("~/") then (env.HOME | rtrimstr("/")) + .[1:]
+      else . end' \
+    -- "$1/settings.json")
+}
+
 main() {
   local target=${CLAUDE_CONFIG_DIR:-${HOME}/.claude} ref=${CCC_REF:-main}
   local source topics topic file retarget
@@ -284,6 +314,7 @@ main() {
     || die "could not build the ccc settings."
   update_settings "${target}" "${WORK_DIR}/ccc.json" \
     || die "could not update settings.json and ccc.settings.json."
+  warn_missing_hooks "${target}" "${retarget}"
   printf '%s\n' "${topics}" >"${target}/ccc.conf" \
     || die "could not write ccc.conf."
 

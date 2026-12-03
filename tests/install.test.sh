@@ -140,6 +140,17 @@ assert_jq "${SETTINGS}" '.permissions.allow | index("Bash(own *)") != null'
 assert_jq "${SETTINGS}" '.sandbox.enabled == true'
 [[ -f "${TARGET}/ccc.settings.json" ]] || fail "ccc.settings.json missing"
 
+begin 'changed hook group of a removed script reported and kept'
+edit_settings '(.hooks.PreToolUse[].hooks[]
+  | select(.command == "~/.claude/hooks/git.sh") | .timeout) = 20' || exit 1
+warnings=$(HOME="${WORK_DIR}" CLAUDE_CONFIG_DIR='' CCC_SOURCE="${CCC_ROOT}" \
+  "${BASH}" -- "${INSTALLER}" code 2>&1 >/dev/null) \
+  || fail "install code failed"
+[[ "${warnings}" == "ccc: warning: settings.json runs the missing ${TARGET}/hooks/git.sh" ]] \
+  || fail "unexpected warnings: ${warnings}"
+assert_jq "${SETTINGS}" '[.hooks.PreToolUse[].hooks[].command]
+  | index("~/.claude/hooks/git.sh") != null'
+
 begin 'invalid settings.json stops before any change'
 cp -p -- "${TARGET}/ccc.settings.json" "${WORK_DIR}/baseline.json" || exit 1
 cp -p -- "${TARGET}/ccc.manifest" "${WORK_DIR}/manifest" || exit 1
