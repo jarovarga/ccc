@@ -5,7 +5,7 @@
 ### Planning
 
 - Before a non-trivial change, one that cannot be described in one sentence, state concrete success criteria and, for multistep work, a plan with a check per step.
-- Before implementing, name material assumptions, ambiguities and trade-offs.
+- Before implementing, name material assumptions and trade-offs.
 - When a request has materially different interpretations, ask which is meant or state the one chosen before acting.
 - Decide minor details that do not affect the outcome, and continue.
 
@@ -13,11 +13,11 @@
 
 - In a Git repository, run `git status --short` before the first edit.
 - Leave unrelated pre-existing changes untouched; ask before editing when overlapping changes obscure ownership or the intended result.
-- Write scratch files, probe output and temporary copies to `./.sandbox/` with the Write tool, even if the harness suggests `$TMPDIR`.
+- Write scratch files, probe output and temporary copies to `./.sandbox/`, even if the harness suggests `$TMPDIR`.
 
 ### Debugging
 
-- Diagnose before patching: reproduce a bug with a failing test or command, fix the responsible layer, then re-run; if it cannot be reproduced, say so first.
+- Diagnose before patching: reproduce a bug with a failing test or command, fix the responsible layer, then re-run; if it cannot be reproduced, say so before changing code.
 - After two failed attempts to fix the same symptom, stop patching and reassess the diagnosis; ask when still blocked.
 
 ### Verification and reporting
@@ -32,7 +32,7 @@
 
 ## Evidence
 
-- Check version-specific behaviour, API signatures and configuration options in the official documentation for the target version.
+- Before relying on version-specific behaviour, an API signature or a configuration option, check it in the official documentation for the target version.
 - When that documentation cannot be opened, say that the claim is from memory.
 - Cite only URLs opened in this session that support the claim; never invent URLs or titles.
 - Never invent data, content or identifiers such as prices, dates, reviews, versions or hashes; take them from the source or leave a placeholder such as `<version>`.
