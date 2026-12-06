@@ -84,7 +84,7 @@ Each check sits in the layer that can hold it:
 
 - `codex.md` starts empty and loads in every session.
 - A rule for some files only goes into its own file with `paths`.
-- Claude can edit the directory, but every edit prompts first.
+- Claude can edit the directory; in auto mode an edit there does not prompt.
 - `/codify` writes new rules there.
 - `install.sh` creates only the files that are missing there.
 

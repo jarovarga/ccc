@@ -19,5 +19,5 @@ If the instruction is empty, ask the user for it and stop.
 3. Read `~/.claude/rules/instructions.md` and write the rule as it prescribes: one list item, or a section with a heading when several items belong together.
 4. If `codex.md` would exceed 2 KB with the rule, say so and propose which rules to move into a file with `paths` or to remove.
 5. Show the exact text to add to `codex.md`.
-6. Write it with the Edit tool; the user approves the write in the permission prompt. Change no other file.
+6. After the user approves the text, write it with the Edit tool. Change no other file.
 7. If the write is refused, report the error and give no workaround.
