@@ -22,6 +22,17 @@
     "MAX_MCP_OUTPUT_TOKENS": "10000"
   },
   "hooks": {
+    "PostCompact": [
+      {
+        "hooks": [
+          {
+            "command": "~/.claude/hooks/compact.sh",
+            "timeout": 10,
+            "type": "command"
+          }
+        ]
+      }
+    ],
     "PreToolUse": [
       {
         "matcher": "Bash",

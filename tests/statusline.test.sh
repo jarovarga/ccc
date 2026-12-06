@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Checks the output of the status line command for sample input.
+# Checks the output of the status line command for sample input and counts of
+# compactions.
 set -o nounset
 set -o pipefail
 
@@ -33,6 +34,20 @@ assert_line() {
 # minute and a slow run cannot change the printed minutes.
 now=$(date +%s) || exit 1
 
+# The status line reads the compaction counts under TMPDIR, so the test gives
+# it its own. macOS mktemp ignores TMPDIR without a template.
+WORK_DIR=$(mktemp -d "${TMPDIR:-/tmp}/statusline.test.XXXXXX") || exit 1
+readonly WORK_DIR
+trap 'rm -rf -- "${WORK_DIR}"' EXIT
+export TMPDIR="${WORK_DIR}"
+mkdir -p -- "${WORK_DIR}/ccc-compact" || exit 1
+printf '2\n' >"${WORK_DIR}/ccc-compact/abc-1" || exit 1
+printf '0\n' >"${WORK_DIR}/ccc-compact/zero-2" || exit 1
+printf 'x\n' >"${WORK_DIR}/ccc-compact/bad-3" || exit 1
+printf '5\n' >"${WORK_DIR}/escape" || exit 1
+printf '09\n' >"${WORK_DIR}/ccc-compact/zeros-5" || exit 1
+printf '3' >"${WORK_DIR}/ccc-compact/no-newline-6" || exit 1
+
 begin 'empty input prints nothing'
 assert_line '{}' ''
 
@@ -40,7 +55,12 @@ begin 'session start without usage'
 assert_line '{"model": {"display_name": "Opus 5.5"},
   "effort": {"level": "high"}, "cost": {"total_cost_usd": 0},
   "context_window": {"used_percentage": null}}' \
-  "Opus 5.5 · ● high · \$0.00"
+  "Opus 5.5 · ● high · ○ 0% · \$0.00"
+
+begin 'context usage after /compact shows as 0%'
+assert_line '{"session_id": "abc-1", "context_window": {"used_percentage": null}}' \
+  '○ 0% ⇣2'
+assert_line '{"context_window": {}}' '○ 0%'
 
 begin 'all fields in order'
 assert_line '{"model": {"display_name": "Opus 5.5"},
@@ -69,6 +89,32 @@ for pair in '12 ○' '13 ◔' '37 ◔' '38 ◑' '62 ◑' '63 ◕' '87 ◕' '88 �
 done
 assert_line '{"context_window": {"used_percentage": 12.6}}' '◔ 13%'
 
+begin 'compactions follow the context usage'
+assert_line '{"session_id": "abc-1", "context_window": {"used_percentage": 12},
+  "cost": {"total_cost_usd": 0}}' "○ 12% ⇣2 · \$0.00"
+assert_line '{"session_id": "abc-1"}' '⇣2'
+assert_line '{"session_id": "abc-1", "context_window": {"used_percentage": 101}}' \
+  "${RED}●${RESET} 101% ⇣2" colour
+assert_line '{"session_id": "zeros-5"}' '⇣9'
+assert_line '{"session_id": "no-newline-6"}' '⇣3'
+
+begin 'no mark without a count'
+for session in new-4 zero-2 bad-3 ../escape; do
+  assert_line '{"session_id": "'"${session}"'",
+    "context_window": {"used_percentage": 12}}' '○ 12%'
+done
+
+begin 'no mark from a linked count'
+# TMPDIR is exported, so a value set for one call reaches the status line.
+mkdir -p -- "${WORK_DIR}/elsewhere" "${WORK_DIR}/link-dir" \
+  "${WORK_DIR}/link-file/ccc-compact" || exit 1
+printf '7\n' >"${WORK_DIR}/elsewhere/abc-1" || exit 1
+ln -s -- "${WORK_DIR}/elsewhere" "${WORK_DIR}/link-dir/ccc-compact" || exit 1
+ln -s -- "${WORK_DIR}/elsewhere/abc-1" \
+  "${WORK_DIR}/link-file/ccc-compact/abc-1" || exit 1
+TMPDIR="${WORK_DIR}/link-dir" assert_line '{"session_id": "abc-1"}' ''
+TMPDIR="${WORK_DIR}/link-file" assert_line '{"session_id": "abc-1"}' ''
+
 begin 'countdown to the 5-hour reset'
 assert_line '{"rate_limits": {"five_hour": {"used_percentage": 17,
   "resets_at": '"$((now + 2730))"'}}}' '◔ 5h 17% 45m'
@@ -80,8 +126,14 @@ assert_line '{"cost": {"total_cost_usd": 1.234}}' "\$1.23"
 assert_line '{"cost": {"total_cost_usd": 12.5}}' "\$12.50"
 
 begin 'colours by level'
-assert_line '{"context_window": {"used_percentage": 69}}' \
-  "${GREEN}◕${RESET} 69%" colour
+assert_line '{"context_window": {"used_percentage": 59}}' \
+  "${GREEN}◑${RESET} 59%" colour
+assert_line '{"context_window": {"used_percentage": 60}}' \
+  "${YELLOW}◑${RESET} 60%" colour
+assert_line '{"context_window": {"used_percentage": 80}}' \
+  "${RED}◕${RESET} 80%" colour
+assert_line '{"rate_limits": {"seven_day": {"used_percentage": 69}}}' \
+  "${GREEN}◕${RESET} 7d 69%" colour
 assert_line '{"rate_limits": {"seven_day": {"used_percentage": 70}}}' \
   "${YELLOW}◕${RESET} 7d 70%" colour
 assert_line '{"rate_limits": {"five_hour": {"used_percentage": 90}}}' \

@@ -39,6 +39,7 @@ begin 'first run installs the core and the named topics'
 install git github || fail "install git github failed"
 assert_installed CLAUDE.md
 assert_installed hooks/read.sh
+assert_installed hooks/compact.sh
 assert_installed hooks/lib/shell.sh
 assert_installed hooks/git.sh
 assert_installed hooks/github.sh
@@ -54,6 +55,8 @@ begin 'settings combine the core and the topics'
 assert_jq "${SETTINGS}" '[.hooks.PreToolUse[].hooks[].command] | sort == [
   "~/.claude/hooks/git.sh", "~/.claude/hooks/github.sh",
   "~/.claude/hooks/read.sh"]'
+assert_jq "${SETTINGS}" '[.hooks.PostCompact[].hooks[].command]
+  == ["~/.claude/hooks/compact.sh"]'
 assert_jq "${SETTINGS}" '.permissions.deny | index("Bash(sudo *)") != null'
 assert_jq "${SETTINGS}" '.permissions.deny | index("Bash(git reset --hard*)") != null'
 assert_jq "${SETTINGS}" '.sandbox.excludedCommands == ["gh *"]'

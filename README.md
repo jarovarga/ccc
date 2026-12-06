@@ -27,7 +27,7 @@ A personal, user-level [Claude Code](https://code.claude.com) configuration.
 - Session transcripts kept for 14 days, as they can hold sensitive data.
 - Replies in the user's language; documentation, comments and commit messages in British English.
 - Rules for agent workflow, security and writing instructions.
-- A status line with the model, the effort, the context and rate limit usage, and the session cost.
+- A status line with the model, the effort, the context and rate limit usage, the number of compactions, and the session cost.
 - A read-only `Explore` agent on Haiku that follows these rules.
 - A `/session` command that saves the state of the work and resumes it in a new session.
 - A `/codify` command that turns an instruction into a rule and adds it to the local rules after approval.

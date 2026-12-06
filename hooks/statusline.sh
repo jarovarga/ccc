@@ -4,9 +4,11 @@
 # tokens and cannot invalidate the prompt cache.
 #
 # Shows on one line the model, the reasoning effort with the glyphs that
-# Claude Code shows when the effort changes, the context window usage, the
+# Claude Code shows when the effort changes, the usage of the auto-compact
+# window (0% while Claude Code reports none), the
 # 5-hour (session) and 7-day (week) rate limits (subscribers only) with the
-# time until the 5-hour reset, and the session cost.
+# time until the 5-hour reset, and the session cost. After the context usage
+# comes ⇣ with the number of compactions in the session, counted by compact.sh.
 #
 # A field that the input lacks is left out.
 set -euo pipefail
@@ -27,19 +29,42 @@ fi
 
 input=$(cat)
 
-jq -r "${colours[@]}" '
+# The compactions of the session that compact.sh counted, shown after the
+# context usage, which a compaction resets. The session ID names the file, so
+# it must not hold a path separator or a dot.
+# Like compact.sh, it trusts no link and no directory of another user.
+compactions=''
+count_dir="${TMPDIR:-/tmp}/ccc-compact"
+session=$(jq -r '.session_id? | strings' <<<"${input}") || session=''
+if [[ "${session}" =~ ^[A-Za-z0-9-]+$ && ! -L "${count_dir}" \
+  && -O "${count_dir}" ]]; then
+  count_file="${count_dir}/${session}"
+  if [[ -f "${count_file}" && ! -L "${count_file}" ]]; then
+    IFS= read -r compactions <"${count_file}" || true
+  fi
+fi
+if [[ "${compactions}" =~ ^[0-9]+$ ]]; then
+  compactions=$((10#${compactions}))
+else
+  compactions=''
+fi
+
+jq -r "${colours[@]}" --arg compactions "${compactions}" '
   def paint($colour): $colour + . + $reset;
   def pad: tostring | if length < 2 then "0" + . else . end;
   # Fill of the circle by quarters; the number always follows it.
   def circle:
     if . < 13 then "○" elif . < 38 then "◔" elif . < 63 then "◑"
     elif . < 88 then "◕" else "●" end;
-  def level:
-    if . >= 90 then $red elif . >= 70 then $yellow else $green end;
+  def level($warning; $error):
+    if . >= $error then $red elif . >= $warning then $yellow else $green end;
   # A percentage as a circle coloured by its level, the label and the number.
-  def gauge($label):
-    round | level as $colour
+  # The rate limits warn at 70% and 90%; the context sooner, at 60% and 80%,
+  # because Claude Code compacts before the auto-compact window is full.
+  def gauge($label; $warning; $error):
+    round | level($warning; $error) as $colour
     | (circle | paint($colour)) + " " + $label + "\(.)%";
+  def gauge($label): gauge($label; 70; 90);
   def minutes:
     (. / 60 | floor) as $m
     | if $m >= 60 then "\($m / 60 | floor)h\($m % 60 | pad)m"
@@ -55,7 +80,12 @@ jq -r "${colours[@]}" '
       (.model.display_name? | strings
         | . + (if $fast then " fast" else "" end)),
       (.effort.level? | strings | effort),
-      (.context_window.used_percentage? | numbers | gauge("")),
+      # The usage is null at the start and after /compact until the next
+      # response; the field still shows, as 0%.
+      ([(.context_window? | objects
+          | (.used_percentage | numbers) // 0 | gauge(""; 60; 80)),
+        ($compactions | select(. != "" and . != "0") | "⇣" + .)]
+        | select(length > 0) | join(" ")),
       (.rate_limits.five_hour? | objects
         | (.used_percentage? | numbers | gauge("5h "))
           + ((.resets_at? | numbers | . - now | select(. > 0)

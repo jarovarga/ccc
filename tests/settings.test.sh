@@ -19,9 +19,12 @@ assert_jq "${CORE}" 'keys == [
   "skillListingMaxDescChars", "statusLine",
   "syncClaudeAiSkills", "workflowKeywordTriggerEnabled"
 ]'
-assert_jq "${CORE}" '.hooks == {"PreToolUse": [{"matcher": "Bash",
-  "hooks": [{"command": "~/.claude/hooks/read.sh", "onFailure": "block",
-    "timeout": 10, "type": "command"}]}]}'
+assert_jq "${CORE}" '.hooks == {
+  "PostCompact": [{"hooks": [{"command": "~/.claude/hooks/compact.sh",
+    "timeout": 10, "type": "command"}]}],
+  "PreToolUse": [{"matcher": "Bash",
+    "hooks": [{"command": "~/.claude/hooks/read.sh", "onFailure": "block",
+      "timeout": 10, "type": "command"}]}]}'
 assert_jq "${CORE}" '.permissions | keys == [
   "additionalDirectories", "allow", "ask",
   "blockReadsOutsideWorkingDirectories",

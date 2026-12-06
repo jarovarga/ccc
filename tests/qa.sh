@@ -38,8 +38,8 @@ jq --arg home "${HOME}" --arg root "${ROOT_DIR}" --arg cfg "${CONFIG_DIR}" \
     $home + "/.claude/rules/**",
     $root + "/CLAUDE.md"
   ]} | .statusLine.command = ($cfg + "/hooks/statusline.sh" | @sh)
-  | .hooks.PreToolUse |= map(.hooks |= map(.command |=
-    (sub("^~/\\.claude/hooks/"; $cfg + "/hooks/") | @sh)))' \
+  | .hooks |= map_values(map(.hooks |= map(.command |=
+    (sub("^~/\\.claude/hooks/"; $cfg + "/hooks/") | @sh))))' \
   "${ROOT_DIR}/settings.json" >"${CONFIG_DIR}/settings.json" || exit 1
 
 cd -- "${ROOT_DIR}" || exit 1
