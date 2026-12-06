@@ -7,8 +7,8 @@ Where the project's framework or coding standard prescribes its own equivalent o
 - Treat the project's `.editorconfig`, formatter, linter and static-analysis configurations as authoritative.
 - Target the language or platform version the project declares, and use a newer feature only when the target supports it.
 - Run project commands with the command runner named in the project instructions.
-- Run and document only the scripts that the project's configuration defines; never invent one.
-- At the start of work on a language, check whether the project configures its linter or validator; if it configures none, flag it once in the report and continue, and do not add one unasked.
+- Run and document only the scripts that the project's configuration defines.
+- At the start of work on a language, check whether the project configures its linter or validator; if it configures none, flag it once in the report and continue without one.
 
 ## Input and output
 
@@ -47,7 +47,7 @@ Where the project's framework or coding standard prescribes its own equivalent o
 - Prefer modern standards-based solutions and native platform features over custom code or new dependencies.
 - Keep cyclomatic complexity per function around 10 or below; split a unit when its complexity grows.
 - Use guard clauses and early returns, or lookups and polymorphism, instead of long conditional chains.
-- When refactoring, preserve observable behaviour; do not modernise syntax or rename identifiers for style alone.
+- When refactoring, preserve observable behaviour, and change syntax or identifiers only where the refactoring needs it.
 
 ## Comments
 
@@ -64,7 +64,7 @@ Where the project's framework or coding standard prescribes its own equivalent o
 - If the project has tests:
   - add focused regression coverage for meaningful behaviour changes, following existing test conventions;
   - cover every change to authentication, authorisation, input handling, secrets or personal data with a test.
-- Avoid implementation-mirroring tests and tests for reversible formatting-only changes.
+- Test observable behaviour rather than implementation details or formatting-only changes.
 - In tests, never call live external services, and restore changed global state.
 - Prefer real collaborators or handwritten fakes over mocks.
 - Inject time when behaviour depends on it, or freeze it with the framework's test clock.
