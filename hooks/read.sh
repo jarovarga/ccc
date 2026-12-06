@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # PreToolUse hook for Bash. Blocks cat, head, tail, sed and awk when they read
-# a file, which CLAUDE.md forbids: sed, awk, tail and loops do not load the
+# a file, which rules/agent.md forbids: sed, awk, tail and loops do not load the
 # path-scoped rules, while Read does. A single-file cat or head loads them but
 # is blocked too, because Edit needs an earlier Read of the file. The same
 # commands pass when they read a pipe or a heredoc, as in git log | head, and

@@ -1,5 +1,17 @@
 # Agent
 
+## Tools
+
+- Read files with the Read tool, issuing independent reads in parallel.
+- Change files only with the Edit, Write or NotebookEdit tool, so that permission rules and hooks see every change.
+- Never change files with `sed -i`, a heredoc or a script.
+- Project commands meant to change files, such as formatters, are exempt.
+- Search with Grep and Glob, or with `grep` and `find` in Bash when they are unavailable.
+- Use `cat`, `head`, `tail`, `sed` and `awk` only on a pipe or a heredoc, or `tail -f` to follow a file; a hook enforces this, because:
+  - `sed`, `awk`, `tail` and loops skip path-scoped rules;
+  - Edit needs an earlier Read.
+- Run Bash commands from the working directory and pass paths instead of using `cd`.
+
 ## Workflow
 
 ### Planning
