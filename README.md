@@ -54,6 +54,7 @@ curl -fsSL https://raw.githubusercontent.com/jarovarga/ccc/main/install.sh | bas
 - Permission rules match the text of a command, so another form of it, such as an absolute path or `bash -lc`, gets past them; only the sandbox holds.
 - An allow rule for a WebFetch domain also opens that domain to sandboxed commands.
 - On macOS, sandboxed `/usr/bin/curl` trusts only the roots in `/etc/ssl/cert.pem` and fails with exit code 60 for hosts chained to other roots; set `CURL_CA_BUNDLE` in the project that needs them.
+- With `CLAUDE_CONFIG_DIR` set, as for another install target or in `tests/qa.sh`, the instructions, rules and skills still name `~/.claude`, because `install.sh` rewrites the paths only in `settings.json`.
 
 ## Design
 
