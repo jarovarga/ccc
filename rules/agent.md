@@ -23,7 +23,6 @@
 
 ### Working tree
 
-- In a Git repository, run `git status --short` before the first edit.
 - Leave unrelated pre-existing changes untouched; ask before editing when overlapping changes obscure ownership or the intended result.
 - Write scratch files, probe output and temporary copies to `./.sandbox/`, even if the harness suggests `$TMPDIR`.
 

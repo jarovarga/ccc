@@ -1,5 +1,6 @@
 # Git
 
+- In a repository, run `git status --short` before the first edit.
 - Before every commit, even a requested one, inspect `git status`, `git diff`, `git diff --staged` and `git log` in one parallel block. Then show the files and hunks to stage and the full message; commit only after approval.
 - When the files, hunks or message of an approved commit change, show the commit again and wait for new approval.
 - Write the commit message to `./.sandbox/commit-message.txt` with the Write tool, reading the file first if it exists, and commit with `git commit -F .sandbox/commit-message.txt`.
