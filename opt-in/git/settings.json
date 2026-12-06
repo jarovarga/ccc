@@ -34,7 +34,6 @@
       "Bash(git clean*)",
       "Bash(git filter-repo*)",
       "Bash(git gc --prune*)",
-      "Bash(git push*)",
       "Bash(git reflog expire*)",
       "Bash(git reset --hard*)",
       "Bash(git restore*)",

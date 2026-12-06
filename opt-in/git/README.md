@@ -6,11 +6,11 @@ Rules, a hook and permissions for working with Git.
 
 - Claude shows the files, hunks and message before every commit and commits only after approval.
 - Commits follow the project's conventions and carry no attribution.
-- Claude runs no `git push` or `git pull` and asks the user to run them with `!`.
+- Claude asks the user to run `git push` and `git pull` with `!`.
 - The built-in Git instructions are off, as they conflict with the rules.
 - The hook blocks Git commands that skip the Git hooks (`--no-verify`, `commit -n`, `am -n`) or set configuration for one command (`git -c`, `--config-env`, `GIT_CONFIG_*`).
-- The hook also blocks `push` and commands that discard work Git cannot restore (`checkout .`, `checkout --`, `checkout --force`, `stash drop`, `stash clear`, `branch -D`, `branch --force`), matched by the subcommand, so a commit message that mentions them passes. Claude then takes another way without a prompt.
-- Permission rules deny Git commands that cannot be undone or reach a remote, such as `push`, `reset --hard`, `clean` and `restore`.
+- The hook also blocks force-push (`push --force`, `-f`, `--force-with-lease`, `+<refspec>`) and commands that discard work Git cannot restore (`checkout .`, `checkout --`, `checkout --force`, `stash drop`, `stash clear`, `branch -D`, `branch --force`), matched by the subcommand, so a commit message that mentions them passes. Claude then takes another way without a prompt.
+- Permission rules deny Git commands that cannot be undone, such as `reset --hard`, `clean` and `restore`.
 - Neither Claude nor sandboxed commands can write `.git/config` or `.git/hooks` in a repository under the home directory, as their contents can run a program; `git init` there therefore fails in the sandbox, so run it with `!`.
 - Sandboxed Git can read `~/.config/git/allowed_signers` to verify SSH signatures, see [docs/ssh.md](../../docs/ssh.md).
 

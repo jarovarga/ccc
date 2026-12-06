@@ -15,4 +15,4 @@
 - Never use `--no-verify` or change `core.hooksPath`.
 - When reporting commits, mention remaining unrelated uncommitted changes.
 - Never discard local changes or rewrite history merely to tidy the working tree.
-- Do not run `git push` or `git pull`; ask the user to run them with `!`.
+- Ask the user to run `git push` and `git pull` with `!`.

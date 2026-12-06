@@ -55,7 +55,7 @@ assert_jq "${SETTINGS}" '[.hooks.PreToolUse[].hooks[].command] | sort == [
   "~/.claude/hooks/git.sh", "~/.claude/hooks/github.sh",
   "~/.claude/hooks/read.sh"]'
 assert_jq "${SETTINGS}" '.permissions.deny | index("Bash(sudo *)") != null'
-assert_jq "${SETTINGS}" '.permissions.deny | index("Bash(git push*)") != null'
+assert_jq "${SETTINGS}" '.permissions.deny | index("Bash(git reset --hard*)") != null'
 assert_jq "${SETTINGS}" '.sandbox.excludedCommands == ["gh *"]'
 assert_jq "${SETTINGS}" '.sandbox.enabled == true'
 

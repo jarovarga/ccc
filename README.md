@@ -60,7 +60,7 @@ curl -fsSL https://raw.githubusercontent.com/jarovarga/ccc/main/install.sh | bas
 Each check sits in the layer that can hold it:
 
 - The sandbox is the security boundary for files and the network.
-- Permission rules and hooks guard only secrets and operations that cannot be undone, such as reading credentials, `git push` or discarding uncommitted work.
+- Permission rules and hooks guard only secrets and operations that cannot be undone, such as reading credentials, force-pushing or discarding uncommitted work.
 - Rules govern everything else, and auto mode approves routine work, so that it does not prompt.
 
 ## Contents

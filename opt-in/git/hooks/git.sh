@@ -4,8 +4,8 @@
 # abbreviations, commit -n and am -n, git -c and --config-env before the
 # subcommand, GIT_CONFIG_* variables, which give configuration through the
 # environment, and git${IFS}…, which hides the options from the checks. It also
-# blocks push and the subcommands that discard work Git cannot restore, so that
-# Claude chooses another way instead of the user approving each call.
+# blocks force-push and the subcommands that discard work Git cannot restore, so
+# that Claude chooses another way instead of the user approving each call.
 # Configuration such as core.hooksPath or core.pager can run a program; the
 # sandbox already keeps Git from writing it to .git/config or ~/.gitconfig.
 #
@@ -61,18 +61,24 @@ is_short_no_verify() {
   return 1
 }
 
-# Blocks a subcommand that reaches a remote or discards work that Git cannot
-# restore: push, checkout of paths (., --) or with --force, stash drop and
-# clear, and branch -D or --force. The subcommand is matched, not the text, so
-# a commit message that mentions push passes. Arguments: the subcommand, then
-# the words after it.
+# Blocks a subcommand that discards work that Git cannot restore: push with
+# --force, --force-with-lease, -f or a +refspec, checkout of paths (., --) or
+# with --force, stash drop and clear, and branch -D or --force. The subcommand
+# is matched, not the text, so a commit message that mentions push --force
+# passes. Arguments: the subcommand, then the words after it.
 check_subcommand() {
   local subcommand=$1 arg
   shift
   case ${subcommand} in
     push)
-      deny "git push reaches a remote, which the user runs. Ask the user to" \
-        "run it with !."
+      for arg in "$@"; do
+        if [[ "${arg}" == --force || "${arg}" == --force-with-lease* \
+          || "${arg}" == +* \
+          || ("${arg}" == -[!-]* && "${arg}" == *f*) ]]; then
+          deny "git push ${arg} overwrites commits on the remote. Push" \
+            "without force, or ask the user."
+        fi
+      done
       ;;
     checkout)
       for arg in "$@"; do

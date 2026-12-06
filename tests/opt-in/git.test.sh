@@ -44,8 +44,7 @@ assert_jq "${SETTINGS}" '[.permissions.deny[] | select(startswith("Bash("))]
   "reflog expire*", "reset --hard*", "restore*", "stash clear*",
   "switch *--discard-changes*", "switch *--force*", "switch -f*",
   "worktree remove *--force*", "worktree remove -f*"
-] | map("Bash(git " + . + ")", "Bash(git -C * " + . + ")")
-  + ["Bash(git push*)"] | sort)'
+] | map("Bash(git " + . + ")", "Bash(git -C * " + . + ")") | sort)'
 
 # macOS mktemp ignores TMPDIR without a template, and the sandbox allows
 # writes only there.
@@ -100,14 +99,22 @@ assert_hook "${ALLOW}" 'git commit -m "Drop git -c and commit -n"'
 assert_hook "${ALLOW}" $'git commit -F - <<EOF\nskip --no-verify\nEOF'
 assert_hook "${ALLOW}" 'git commit -m "GIT_CONFIG_COUNT=1 is risky"'
 
-begin 'push blocked, a message about it passes'
-assert_hook "${BLOCK}" 'git push'
-assert_hook "${BLOCK}" 'git push -n'
-assert_hook "${BLOCK}" 'git -C repo push origin main'
-assert_hook "${BLOCK}" 'git --git-dir=.git push'
-assert_hook "${BLOCK}" 'rtk bypass git push'
-assert_hook "${BLOCK}" 'rtk -v bypass git push'
-assert_hook "${ALLOW}" "git -C repo commit -m 'Fix push handling'"
+begin 'push passes, force-push blocked, a message about it passes'
+assert_hook "${ALLOW}" 'git push'
+assert_hook "${ALLOW}" 'git push -n'
+assert_hook "${ALLOW}" 'git -C repo push origin main'
+assert_hook "${ALLOW}" 'git pull'
+assert_hook "${BLOCK}" 'git push --force'
+assert_hook "${BLOCK}" 'git push -f origin main'
+assert_hook "${BLOCK}" 'git push -uf origin main'
+assert_hook "${BLOCK}" 'git push --force-with-lease'
+assert_hook "${BLOCK}" 'git push --force-with-lease=main:abc123'
+assert_hook "${BLOCK}" 'git push origin +main'
+assert_hook "${BLOCK}" 'git -C repo push --force origin main'
+assert_hook "${BLOCK}" 'git --git-dir=.git push -f'
+assert_hook "${BLOCK}" 'rtk bypass git push --force'
+assert_hook "${BLOCK}" 'rtk -v bypass git push -f'
+assert_hook "${ALLOW}" "git -C repo commit -m 'Fix push --force handling'"
 assert_hook "${ALLOW}" 'git commit -m push'
 
 begin 'discarding work blocked'
