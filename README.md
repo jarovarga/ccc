@@ -19,7 +19,7 @@ A personal, user-level [Claude Code](https://code.claude.com) configuration.
 ## Features
 
 - A strict sandbox with a closed network and blocked credential files; it is the security boundary. Commands may listen on local ports, so that a dev server or test database runs in the sandbox.
-- Permission rules that deny credential reads and commands run through a shell wrapper, so that Claude runs the command directly, and ask only before bulk deletions; everything else is left to auto mode.
+- Permission rules that deny credential reads and commands run through a shell wrapper, so that Claude runs the command directly, and ask only before bulk deletions, wiping file contents and editing `.mcp.json`; everything else is left to auto mode.
 - A hook that blocks reading files through Bash, because only the Read tool loads path-scoped rules.
 - Lower limits for compaction, tool output, web searches and subagents, so that the context and the cost of a session stay bounded.
 - No features that act without a request, such as recaps, prompt suggestions, continuing after a usage limit, or Code Mode, whose scripts run outside the sandbox.
