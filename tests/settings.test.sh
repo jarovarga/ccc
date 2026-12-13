@@ -67,7 +67,7 @@ assert_jq "${CORE}" '.env == {
 }'
 
 begin 'context limits'
-assert_jq "${CORE}" '.autoCompactWindow == 250000'
+assert_jq "${CORE}" '.autoCompactWindow == 500000'
 assert_jq "${CORE}" '.bashOutputMaxChars == 10000'
 assert_jq "${CORE}" '.skillListingMaxDescChars == 512'
 
