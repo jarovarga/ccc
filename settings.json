@@ -4,7 +4,7 @@
     "pr": "",
     "sessionUrl": false
   },
-  "autoCompactWindow": 250000,
+  "autoCompactWindow": 500000,
   "autoContinueAtUsageLimit": false,
   "awaySummaryEnabled": false,
   "bashOutputMaxChars": 10000,
