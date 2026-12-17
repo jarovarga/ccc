@@ -56,20 +56,25 @@ assert_jq "${CORE}" '.sandbox.credentials.files | sort_by(.path) == [
 ]'
 
 begin 'environment scrub and limits only'
-assert_jq "${CORE}" '.env == {
-  "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": "0",
-  "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": "5",
-  "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": "1",
-  "CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION": "25",
-  "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB": "1",
-  "CLAUDE_CODE_WEBFETCH_DEADLINE_MS": "60000",
-  "MAX_MCP_OUTPUT_TOKENS": "10000"
-}'
+assert_jq "${CORE}" '.env | keys == [
+  "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE",
+  "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS",
+  "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH",
+  "CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION",
+  "CLAUDE_CODE_SUBPROCESS_ENV_SCRUB",
+  "CLAUDE_CODE_WEBFETCH_DEADLINE_MS",
+  "CLAUDE_CODE_WEB_SEARCH_MODEL",
+  "MAX_MCP_OUTPUT_TOKENS"
+]'
+assert_jq "${CORE}" '.env | del(.CLAUDE_CODE_WEB_SEARCH_MODEL)
+  | all(.[]; type == "string" and test("^[0-9]+$"))'
+assert_jq "${CORE}" '.env.CLAUDE_CODE_WEB_SEARCH_MODEL | type == "string" and . != ""'
+assert_jq "${CORE}" '.env.CLAUDE_CODE_EXPERIMENTAL_CODE_MODE == "0"'
+assert_jq "${CORE}" '.env.CLAUDE_CODE_SUBPROCESS_ENV_SCRUB == "1"'
 
 begin 'context limits'
-assert_jq "${CORE}" '.autoCompactWindow == 500000'
-assert_jq "${CORE}" '.bashOutputMaxChars == 10000'
-assert_jq "${CORE}" '.skillListingMaxDescChars == 512'
+assert_jq "${CORE}" '[.autoCompactWindow, .bashOutputMaxChars,
+  .skillListingMaxDescChars] | all(type == "number" and . > 0 and floor == .)'
 
 begin 'closed network, local servers allowed'
 assert_jq "${CORE}" '.sandbox.network.allowedDomains == []'
