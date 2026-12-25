@@ -5,11 +5,11 @@
 #
 # Shows on one line the model, the reasoning effort with the glyphs that
 # Claude Code shows when the effort changes, the usage of the auto-compact
-# window (0% while Claude Code reports none), the
-# 5-hour (session) and 7-day (week) rate limits (subscribers only) with the
-# time until the 5-hour reset, and the session cost. After the context usage
-# comes × with the number of compactions in the session, counted by compact.sh,
-# the × dimmed for one, in yellow for two and red for more.
+# window (0% while Claude Code reports none), and the 5-hour (session) and
+# 7-day (week) rate limits (subscribers only) with the time until the 5-hour
+# reset. After the context usage come, dimmed and without a separator, × with
+# the number of compactions in the session, counted by compact.sh, and the
+# session cost.
 #
 # A field that the input lacks is left out.
 set -euo pipefail
@@ -86,15 +86,14 @@ jq -r "${colours[@]}" --arg compactions "${compactions}" '
       ([(.context_window? | objects
           | (.used_percentage | numbers) // 0 | gauge(""; 60; 80)),
         ($compactions | select(. != "" and . != "0")
-          | (tonumber | if . < 2 then $dim else level(2; 3) end) as $colour
-          | ("×" | paint($colour)) + .)]
+          | "×" + . | paint($dim)),
+        (.cost.total_cost_usd? | numbers | usd | paint($dim))]
         | select(length > 0) | join(" ")),
       (.rate_limits.five_hour? | objects
         | (.used_percentage? | numbers | gauge("5h "))
           + ((.resets_at? | numbers | . - now | select(. > 0)
               | " " + minutes) // "")),
-      (.rate_limits.seven_day.used_percentage? | numbers | gauge("7d ")),
-      (.cost.total_cost_usd? | numbers | usd | paint($dim))
+      (.rate_limits.seven_day.used_percentage? | numbers | gauge("7d "))
     ]
   | select(length > 0) | join(" · ")
 ' <<<"${input}"

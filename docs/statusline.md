@@ -1,9 +1,9 @@
 # Status line
 
-The status line under the prompt, set by `statusLine` in `settings.json`. It shows the fields on one line, separated by `·`, and leaves out a field that Claude Code does not provide:
+The status line under the prompt, set by `statusLine` in `settings.json`. It shows the fields on one line, separated by `·` except for the compactions and the cost, which follow the context after a space, and leaves out a field that Claude Code does not provide:
 
 ```text
-Opus 5.6 · ◐ medium · ◔ 24% ×1 · ◑ 5h 52% 1h05m · ○ 7d 9% · $1.23
+Opus 5.6 · ◐ medium · ◔ 24% ×1 $1.23 · ◑ 5h 52% 1h05m · ○ 7d 9%
 ```
 
 ## Fields
@@ -13,10 +13,10 @@ Opus 5.6 · ◐ medium · ◔ 24% ×1 · ◑ 5h 52% 1h05m · ○ 7d 9% · $1.23
 | Model | The model name, followed by `fast` in fast mode. |
 | Effort | The reasoning effort with its glyph. |
 | Context | The usage of the auto-compact window, `0%` while Claude Code reports none, such as after `/compact` until the next response. |
-| Compactions | `×` with the number of compactions in the session, after the context usage; the `×` is dimmed for one, yellow for two and red for more; left out before the first one. |
+| Compactions | `×` with the number of compactions in the session, after the context usage, dimmed; left out before the first one. |
+| Cost | The session cost in US dollars, dimmed. |
 | 5-hour limit | The usage of the session rate limit and the time until it resets. Subscribers only. |
 | 7-day limit | The usage of the weekly rate limit. Subscribers only. |
-| Cost | The session cost in US dollars, dimmed. |
 
 ## Effort
 

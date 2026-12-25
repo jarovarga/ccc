@@ -57,7 +57,7 @@ begin 'session start without usage'
 assert_line '{"model": {"display_name": "Opus 5.5"},
   "effort": {"level": "high"}, "cost": {"total_cost_usd": 0},
   "context_window": {"used_percentage": null}}' \
-  "Opus 5.5 · ● high · ○ 0% · \$0.00"
+  "Opus 5.5 · ● high · ○ 0% \$0.00"
 
 begin 'context usage after /compact shows as 0%'
 assert_line '{"session_id": "abc-1", "context_window": {"used_percentage": null}}' \
@@ -71,7 +71,7 @@ assert_line '{"model": {"display_name": "Opus 5.5"},
   "rate_limits": {
     "five_hour": {"used_percentage": 17, "resets_at": '"$((now + 14430))"'},
     "seven_day": {"used_percentage": 83}}}' \
-  "Opus 5.5 · ◐ medium · ○ 3% · ◔ 5h 17% 4h00m · ◕ 7d 83% · \$0.10"
+  "Opus 5.5 · ◐ medium · ○ 3% \$0.10 · ◔ 5h 17% 4h00m · ◕ 7d 83%"
 
 begin 'fast mode'
 assert_line '{"model": {"display_name": "Opus 5.5"}, "fast_mode": true}' \
@@ -93,18 +93,16 @@ assert_line '{"context_window": {"used_percentage": 12.6}}' '◔ 13%'
 
 begin 'compactions follow the context usage'
 assert_line '{"session_id": "abc-1", "context_window": {"used_percentage": 12},
-  "cost": {"total_cost_usd": 0}}' "○ 12% ×2 · \$0.00"
+  "cost": {"total_cost_usd": 0}}' "○ 12% ×2 \$0.00"
 assert_line '{"session_id": "abc-1"}' '×2'
 assert_line '{"session_id": "abc-1", "context_window": {"used_percentage": 101}}' \
-  "${RED}●${RESET} 101% ${YELLOW}×${RESET}2" colour
+  "${RED}●${RESET} 101% ${DIM}×2${RESET}" colour
 assert_line '{"session_id": "zeros-5"}' '×9'
 assert_line '{"session_id": "no-newline-6"}' '×3'
 
-begin 'compactions coloured by their number'
-assert_line '{"session_id": "one-7"}' "${DIM}×${RESET}1" colour
-assert_line '{"session_id": "abc-1"}' "${YELLOW}×${RESET}2" colour
-assert_line '{"session_id": "no-newline-6"}' "${RED}×${RESET}3" colour
-assert_line '{"session_id": "ten-8"}' "${RED}×${RESET}10" colour
+begin 'compactions dimmed whatever their number'
+assert_line '{"session_id": "one-7"}' "${DIM}×1${RESET}" colour
+assert_line '{"session_id": "ten-8"}' "${DIM}×10${RESET}" colour
 
 begin 'no mark without a count'
 for session in new-4 zero-2 bad-3 ../escape; do
