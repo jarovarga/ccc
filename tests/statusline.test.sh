@@ -47,6 +47,8 @@ printf 'x\n' >"${WORK_DIR}/ccc-compact/bad-3" || exit 1
 printf '5\n' >"${WORK_DIR}/escape" || exit 1
 printf '09\n' >"${WORK_DIR}/ccc-compact/zeros-5" || exit 1
 printf '3' >"${WORK_DIR}/ccc-compact/no-newline-6" || exit 1
+printf '1\n' >"${WORK_DIR}/ccc-compact/one-7" || exit 1
+printf '10\n' >"${WORK_DIR}/ccc-compact/ten-8" || exit 1
 
 begin 'empty input prints nothing'
 assert_line '{}' ''
@@ -59,7 +61,7 @@ assert_line '{"model": {"display_name": "Opus 5.5"},
 
 begin 'context usage after /compact shows as 0%'
 assert_line '{"session_id": "abc-1", "context_window": {"used_percentage": null}}' \
-  '○ 0% ⇣2'
+  '○ 0% ×2'
 assert_line '{"context_window": {}}' '○ 0%'
 
 begin 'all fields in order'
@@ -91,12 +93,18 @@ assert_line '{"context_window": {"used_percentage": 12.6}}' '◔ 13%'
 
 begin 'compactions follow the context usage'
 assert_line '{"session_id": "abc-1", "context_window": {"used_percentage": 12},
-  "cost": {"total_cost_usd": 0}}' "○ 12% ⇣2 · \$0.00"
-assert_line '{"session_id": "abc-1"}' '⇣2'
+  "cost": {"total_cost_usd": 0}}' "○ 12% ×2 · \$0.00"
+assert_line '{"session_id": "abc-1"}' '×2'
 assert_line '{"session_id": "abc-1", "context_window": {"used_percentage": 101}}' \
-  "${RED}●${RESET} 101% ⇣2" colour
-assert_line '{"session_id": "zeros-5"}' '⇣9'
-assert_line '{"session_id": "no-newline-6"}' '⇣3'
+  "${RED}●${RESET} 101% ${YELLOW}×2${RESET}" colour
+assert_line '{"session_id": "zeros-5"}' '×9'
+assert_line '{"session_id": "no-newline-6"}' '×3'
+
+begin 'compactions coloured by their number'
+assert_line '{"session_id": "one-7"}' "${GREEN}×1${RESET}" colour
+assert_line '{"session_id": "abc-1"}' "${YELLOW}×2${RESET}" colour
+assert_line '{"session_id": "no-newline-6"}' "${RED}×3${RESET}" colour
+assert_line '{"session_id": "ten-8"}' "${RED}×10${RESET}" colour
 
 begin 'no mark without a count'
 for session in new-4 zero-2 bad-3 ../escape; do
