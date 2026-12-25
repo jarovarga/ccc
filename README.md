@@ -91,7 +91,7 @@ Each check sits in the layer that can hold it:
 
 ## Compatibility
 
-Requires Claude Code 2.1.332 or later and at least macOS 15 (Sequoia). Updates install no older version, but an older one still starts.
+Requires Claude Code 2.1.354 or later and at least macOS 15 (Sequoia). Updates install no older version, but an older one still starts.
 
 The hooks and the status line need `jq` on the `PATH`; macOS includes it as `/usr/bin/jq`. Without it, `hooks/read.sh` blocks every Bash call.
 
