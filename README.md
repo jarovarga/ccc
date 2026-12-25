@@ -89,6 +89,16 @@ Each check sits in the layer that can hold it:
 - `/codify` writes new rules there.
 - `install.sh` creates only the files that are missing there.
 
+> [!tip]
+> To keep lasting rules apart from the state of the work, add this to `codex.md`:
+>
+> ```markdown
+> ## Memory
+>
+> - When the user asks to remember something, propose `/codify <instruction>`, or save it to the project's auto memory when it applies to that project only.
+> - Write `.sandbox/context.md` only through `/session save`.
+> ```
+
 ## Compatibility
 
 Requires Claude Code 2.1.354 or later and at least macOS 15 (Sequoia). Updates install no older version, but an older one still starts.
