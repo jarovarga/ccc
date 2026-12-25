@@ -127,6 +127,23 @@ assert_line '{"rate_limits": {"five_hour": {"used_percentage": 17,
 assert_line '{"rate_limits": {"five_hour": {"used_percentage": 17,
   "resets_at": '"$((now - 60))"'}}}' '◔ 5h 17%'
 
+begin 'local weekday and time of the 7-day reset'
+# 1 January 2100 at 12:40 UTC, a Friday, so the reset stays in the future.
+TZ=UTC assert_line '{"rate_limits": {"seven_day": {"used_percentage": 9,
+  "resets_at": 4102490400}}}' '○ 7d 9% Fri 12:40'
+TZ=XXX-12 assert_line '{"rate_limits": {"seven_day": {"used_percentage": 9,
+  "resets_at": 4102490400}}}' '○ 7d 9% Sat 00:40'
+assert_line '{"rate_limits": {"seven_day": {"used_percentage": 9,
+  "resets_at": '"$((now - 60))"'}}}' '○ 7d 9%'
+
+begin 'resets dimmed'
+assert_line '{"rate_limits": {"five_hour": {"used_percentage": 17,
+  "resets_at": '"$((now + 2730))"'}}}' \
+  "${GREEN}◔${RESET} 5h 17% ${DIM}45m${RESET}" colour
+TZ=UTC assert_line '{"rate_limits": {"seven_day": {"used_percentage": 9,
+  "resets_at": 4102490400}}}' \
+  "${GREEN}○${RESET} 7d 9% ${DIM}Fri 12:40${RESET}" colour
+
 begin 'cost in cents'
 assert_line '{"cost": {"total_cost_usd": 1.234}}' "\$1.23"
 assert_line '{"cost": {"total_cost_usd": 12.5}}' "\$12.50"

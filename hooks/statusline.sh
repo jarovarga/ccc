@@ -7,9 +7,9 @@
 # Claude Code shows when the effort changes, the usage of the auto-compact
 # window (0% while Claude Code reports none), and the 5-hour (session) and
 # 7-day (week) rate limits (subscribers only) with the time until the 5-hour
-# reset. After the context usage come, dimmed and without a separator, × with
-# the number of compactions in the session, counted by compact.sh, and the
-# session cost.
+# reset and the local weekday and time of the 7-day reset, both dimmed. After
+# the context usage come, dimmed and without a separator, × with the number of
+# compactions in the session, counted by compact.sh, and the session cost.
 #
 # A field that the input lacks is left out.
 set -euo pipefail
@@ -50,7 +50,8 @@ else
   compactions=''
 fi
 
-jq -r "${colours[@]}" --arg compactions "${compactions}" '
+# The C locale keeps the weekday of the 7-day reset in English.
+LC_ALL=C jq -r "${colours[@]}" --arg compactions "${compactions}" '
   def paint($colour): $colour + . + $reset;
   def pad: tostring | if length < 2 then "0" + . else . end;
   # Fill of the circle by quarters; the number always follows it.
@@ -92,8 +93,11 @@ jq -r "${colours[@]}" --arg compactions "${compactions}" '
       (.rate_limits.five_hour? | objects
         | (.used_percentage? | numbers | gauge("5h "))
           + ((.resets_at? | numbers | . - now | select(. > 0)
-              | " " + minutes) // "")),
-      (.rate_limits.seven_day.used_percentage? | numbers | gauge("7d "))
+              | " " + (minutes | paint($dim))) // "")),
+      (.rate_limits.seven_day? | objects
+        | (.used_percentage? | numbers | gauge("7d "))
+          + ((.resets_at? | numbers | select(. > now)
+              | " " + (strflocaltime("%a %H:%M") | paint($dim))) // ""))
     ]
   | select(length > 0) | join(" · ")
 ' <<<"${input}"
