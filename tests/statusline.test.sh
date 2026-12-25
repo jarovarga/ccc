@@ -101,7 +101,7 @@ assert_line '{"session_id": "zeros-5"}' '×9'
 assert_line '{"session_id": "no-newline-6"}' '×3'
 
 begin 'compactions coloured by their number'
-assert_line '{"session_id": "one-7"}' "${GREEN}×${RESET}1" colour
+assert_line '{"session_id": "one-7"}' "${DIM}×${RESET}1" colour
 assert_line '{"session_id": "abc-1"}' "${YELLOW}×${RESET}2" colour
 assert_line '{"session_id": "no-newline-6"}' "${RED}×${RESET}3" colour
 assert_line '{"session_id": "ten-8"}' "${RED}×${RESET}10" colour

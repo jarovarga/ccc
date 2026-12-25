@@ -9,7 +9,7 @@
 # 5-hour (session) and 7-day (week) rate limits (subscribers only) with the
 # time until the 5-hour reset, and the session cost. After the context usage
 # comes × with the number of compactions in the session, counted by compact.sh,
-# the × in green for one, yellow for two and red for more.
+# the × dimmed for one, in yellow for two and red for more.
 #
 # A field that the input lacks is left out.
 set -euo pipefail
@@ -86,7 +86,7 @@ jq -r "${colours[@]}" --arg compactions "${compactions}" '
       ([(.context_window? | objects
           | (.used_percentage | numbers) // 0 | gauge(""; 60; 80)),
         ($compactions | select(. != "" and . != "0")
-          | (tonumber | level(2; 3)) as $colour
+          | (tonumber | if . < 2 then $dim else level(2; 3) end) as $colour
           | ("×" | paint($colour)) + .)]
         | select(length > 0) | join(" ")),
       (.rate_limits.five_hour? | objects
