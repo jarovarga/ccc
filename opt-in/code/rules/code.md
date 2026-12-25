@@ -22,6 +22,8 @@ Where the project's framework or coding standard prescribes its own equivalent o
 
 - Store and process times in UTC and convert them only for display; never assume a day has 86,400 seconds.
 - Give every network call a timeout and handle its failure explicitly.
+- Give every retry, polling loop and recursion over external data an explicit upper bound.
+- Check the result of every call that reports failure through its return value.
 - Wrap errors with their original cause.
 - At a module's public API, translate low-level or vendor errors into the module's own error types.
 
